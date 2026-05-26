@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdn.sheetjs.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; img-src 'self' data:; connect-src 'self' data:;">
+    <title>成绩智能分析系统 · 优化版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdn.sheetjs.com">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <style>
+        :root {
+            --system-blue: #2563eb;
+            --system-blue-light: #3b82f6;
+            --system-red: #ef4444;
+            --system-green: #10b981;
+            --system-orange: #f59e0b;
+            --system-purple: #8b5cf6;
+            --system-pink: #ec4899;
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-tertiary: #94a3b8;
+            --separator: #e2e8f0;
+            --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+            --card-shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+            --nav-height: 64px;
+            --nav-height-mobile: 56px;
+            --toast-success: #059669;
+            --toast-error: #dc2626;
+            --toast-warning: #d97706;
+            --toast-info: #2563eb;
+            --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.4);
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        html {
+            scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
+            font-size: 16px;
+        }
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* 跳过导航 */
+        .skip-link {
+            position: absolute;
+            top: -100px;
+            left: 16px;
+            z-index: 200;
+            padding: 10px 20px;
+            background: var(--system-blue);
+            color: #fff;
+            border-radius: 100px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: top 0.2s;
+        }
+        .skip-link:focus { top: 8px; }
+
+        /* Toast 通知系统 */
+        #toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+            max-width: 400px;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: 12px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(12px);
+            pointer-events: auto;
+            animation: toastSlideIn 0.35s var(--transition-smooth), toastFadeOut 0.3s var(--transition-smooth) 2.5s forwards;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            line-height: 1.4;
+        }
+        .toast-success { background: var(--toast-success); }
+        .toast-error { background: var(--toast-error); }
+        .toast-warning { background: var(--toast-warning); }
+        .toast-info { background: var(--toast-info); }
+        @keyframes toastSlideIn {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes toastFadeOut {
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+        /* 加载骨架屏 */
+        .skeleton {
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: skeletonShimmer 1.5s infinite;
+            border-radius: 8px;
+        }
+        @keyframes skeletonShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* 焦点指示 */
+        button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, .filter-chip:has(input:focus-visible) {
+            outline: none;
+            box-shadow: var(--focus-ring);
+        }
+
+        /* ===== 导航栏 ===== */
+        nav {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-bottom: 1px solid var(--separator);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            height: var(--nav-height);
+            transition: box-shadow 0.3s var(--transition-smooth);
+        }
+        nav.scrolled {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .nav-inner {
+            height: 100%;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            max-width: 1440px;
+            margin: 0 auto;
+            gap: 16px;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .nav-brand-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #2563eb, #60a5fa);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            flex-shrink: 0;
+        }
+        .nav-brand h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+        .nav-menu {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .nav-btn {
+            padding: 8px 16px;
+            border-radius: 100px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.2s var(--transition-smooth);
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+            font-family: inherit;
+        }
+        .nav-btn:hover {
+            background: rgba(37, 99, 235, 0.06);
+            color: var(--system-blue);
+        }
+        .nav-btn.active, .nav-btn[aria-current="page"] {
+            background: var(--system-blue);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+            font-weight: 600;
+        }
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 4px;
+            font-family: inherit;
+        }
+
+        /* ===== 主体布局 ===== */
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px 24px 80px;
+        }
+        main:focus { outline: none; }
+
+        /* ===== 卡片系统 ===== */
+        .card {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--card-shadow);
+            padding: 28px;
+            margin-bottom: 24px;
+            border: 1px solid var(--separator);
+            width: 100%;
+            transition: all 0.3s var(--transition-smooth);
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover);
+            border-color: #cbd5e1;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding-bottom: 4px;
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        /* ===== KPI 区域 ===== */
+        .kpi-section {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        .kpi-card {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            padding: 24px 20px;
+            box-shadow: var(--card-shadow);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--separator);
+            transition: all 0.3s var(--transition-smooth);
+        }
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--card-shadow-hover);
+        }
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            border-radius: 4px 4px 0 0;
+        }
+        .kpi-card:nth-child(1)::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+        .kpi-card:nth-child(2)::before { background: linear-gradient(90deg, #10b981, #34d399); }
+        .kpi-card:nth-child(3)::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .kpi-card:nth-child(4)::before { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+        .kpi-card:nth-child(5)::before { background: linear-gradient(90deg, #ec4899, #f472b6); }
+        .kpi-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            margin-bottom: 8px;
+        }
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.2;
+        }
+        .kpi-card:nth-child(1) .kpi-value { color: #2563eb; }
+        .kpi-card:nth-child(2) .kpi-value { color: #059669; }
+        .kpi-card:nth-child(3) .kpi-value { color: #d97706; }
+        .kpi-card:nth-child(4) .kpi-value { color: #7c3aed; }
+        .kpi-card:nth-child(5) .kpi-value { color: #db2777; }
+
+        /* ===== 上传区域 ===== */
+        .upload-box {
+            border: 2px dashed #cbd5e1;
+            border-radius: 20px;
+            padding: 56px 32px;
+            text-align: center;
+            cursor: pointer;
+            background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+            position: relative;
+            transition: all 0.3s var(--transition-smooth);
+        }
+        .upload-box:hover {
+            border-color: var(--system-blue);
+            background: linear-gradient(180deg, #eff6ff, #dbeafe);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1);
+        }
+        .upload-box.dragover {
+            border-color: var(--system-blue);
+            background: linear-gradient(180deg, #eff6ff, #dbeafe);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+        .upload-icon {
+            font-size: 52px;
+            margin-bottom: 16px;
+            display: block;
+        }
+        .upload-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+        .upload-desc {
+            color: var(--text-tertiary);
+            font-size: 15px;
+            font-weight: 400;
+        }
+
+        /* ===== 表格系统 ===== */
+        .table-container {
+            overflow-x: auto;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--separator);
+            box-shadow: inset 0 2px 4px 0 rgba(0,0,0,0.02);
+            -webkit-overflow-scrolling: touch;
+        }
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+            background: var(--bg-secondary);
+            min-width: 700px;
+        }
+        th {
+            background: #f8fafc;
+            padding: 14px 18px;
+            font-weight: 700;
+            border-bottom: 2px solid var(--separator);
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: left;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        td {
+            padding: 12px 18px;
+            border-bottom: 1px solid #f1f5f9;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        tbody tr {
+            transition: background 0.15s;
+        }
+        tbody tr:hover {
+            background: rgba(37, 99, 235, 0.04);
+        }
+        tbody tr:last-child td { border-bottom: none; }
+
+        /* ===== 徽章与标签 ===== */
+        .badge {
+            padding: 4px 12px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            line-height: 1.4;
+        }
+        .bp { background: #ede9fe; color: #6d28d9; }
+        .bb { background: #dbeafe; color: #1d4ed8; }
+        .bg { background: #d1fae5; color: #047857; }
+        .bo { background: #ffedd5; color: #c2410c; }
+        .br { background: #fee2e2; color: #b91c1c; }
+
+        /* ===== 按钮系统 ===== */
+        .btn {
+            background: var(--system-blue);
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 100px;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s var(--transition-smooth);
+            box-shadow: 0 1px 3px 0 rgba(37, 99, 235, 0.2), 0 1px 2px -1px rgba(37, 99, 235, 0.2);
+            text-decoration: none;
+            white-space: nowrap;
+            line-height: 1.5;
+            font-family: inherit;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+            background: #1d4ed8;
+        }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-sm { padding: 8px 16px; font-size: 14px; }
+        .btn-danger {
+            background: var(--system-red);
+            box-shadow: 0 1px 3px 0 rgba(239, 68, 68, 0.2);
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+        .btn-success {
+            background: var(--system-green);
+            box-shadow: 0 1px 3px 0 rgba(16, 185, 129, 0.2);
+        }
+        .btn-success:hover {
+            background: #059669;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        /* ===== 标签页 ===== */
+        .tab-group {
+            display: inline-flex;
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 4px;
+            gap: 2px;
+        }
+        .tab-btn {
+            padding: 8px 18px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 10px;
+            color: var(--text-secondary);
+            transition: all 0.2s var(--transition-smooth);
+            white-space: nowrap;
+            font-family: inherit;
+        }
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.5);
+        }
+        .tab-btn.active, .tab-btn[aria-selected="true"] {
+            background: #fff;
+            color: var(--text-primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        /* ===== 表单控件 ===== */
+        select, .exam-select {
+            padding: 10px 36px 10px 16px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+            background: #fff;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%2364748b' stroke-width='2'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 12px 8px;
+            outline: none;
+            color: var(--text-primary);
+            font-weight: 500;
+            transition: all 0.2s;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        select:focus, .exam-select:focus {
+            border-color: var(--system-blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        input[type="number"], input[type="text"] {
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            font-size: 15px;
+            background: #fff;
+            outline: none;
+            color: var(--text-primary);
+            font-weight: 500;
+            transition: all 0.2s;
+            width: 100%;
+            font-family: inherit;
+        }
+        input[type="number"]:focus, input[type="text"]:focus {
+            border-color: var(--system-blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        input[aria-invalid="true"] {
+            border-color: var(--system-red);
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+        }
+        label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        /* ===== 图表容器 ===== */
+        .chart {
+            height: 380px;
+            width: 100%;
+            min-height: 300px;
+        }
+        .chart[role="img"] {
+            position: relative;
+        }
+
+        /* ===== 布局网格 ===== */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        .grid-2-1 {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        /* ===== 列表项 ===== */
+        .list-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background 0.15s;
+            border-radius: var(--radius-sm);
+        }
+        .list-item:hover { background: rgba(37, 99, 235, 0.03); }
+        .list-item:last-child { border-bottom: none; }
+        .list-rank {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 15px;
+            flex-shrink: 0;
+            color: var(--text-secondary);
+        }
+        .list-rank.rank1 { background: #fef3c7; color: #92400e; }
+        .list-rank.rank2 { background: #e2e8f0; color: #475569; }
+        .list-rank.rank3 { background: #ffedd5; color: #9a3412; }
+        .list-content { flex: 1; min-width: 0; }
+        .list-title {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+        .list-meta {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            font-weight: 500;
+        }
+
+        /* ===== 筛选芯片 ===== */
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: #f1f5f9;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+            border: 1px solid transparent;
+        }
+        .filter-chip:hover { background: #e2e8f0; }
+        .filter-chip:has(input:checked) {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+            font-weight: 600;
+        }
+        .filter-chip input {
+            margin: 0;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--system-blue);
+            cursor: pointer;
+        }
+
+        /* ===== 预览表格 ===== */
+        .preview-table { font-size: 13px; }
+        .preview-table th, .preview-table td { padding: 8px 12px; white-space: nowrap; }
+
+        /* ===== 对比区域 ===== */
+        .contrast-header {
+            display: flex;
+            gap: 20px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--separator);
+            margin-bottom: 28px;
+        }
+        .contrast-kpi {
+            padding: 24px;
+            background: #fff;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--separator);
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .contrast-kpi:hover {
+            box-shadow: var(--card-shadow-hover);
+            transform: translateY(-2px);
+        }
+        .contrast-kpi > div:first-child {
+            font-size: 14px;
+            color: var(--text-tertiary);
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        .contrast-kpi > div:last-child {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        /* ===== 空状态与加载 ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-tertiary);
+            font-size: 16px;
+        }
+        .empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; display: block; }
+        .hidden { display: none !important; }
+        .w-full { width: 100%; }
+
+        /* ===== 全局加载遮罩 ===== */
+        #loading {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 9999;
+            backdrop-filter: blur(8px);
+        }
+        .spinner {
+            width: 44px; height: 44px;
+            border: 4px solid #e2e8f0;
+            border-top-color: var(--system-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== 移动端菜单 ===== */
+        .mobile-nav-overlay {
+            display: none;
+            position: fixed;
+            top: var(--nav-height-mobile);
+            left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 99;
+        }
+        .mobile-nav-overlay.open { display: block; }
+        .mobile-nav-menu {
+            display: none;
+            position: fixed;
+            top: var(--nav-height-mobile);
+            left: 0; right: 0;
+            background: rgba(255,255,255,0.98);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--separator);
+            z-index: 100;
+            padding: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            flex-direction: column;
+            gap: 4px;
+        }
+        .mobile-nav-menu.open { display: flex; }
+        .mobile-nav-menu .nav-btn {
+            width: 100%;
+            text-align: left;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        /* ===== 响应式设计 ===== */
+        @media (max-width: 1200px) {
+            .kpi-section { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 1024px) {
+            .grid-2-1 { grid-template-columns: 1fr; }
+            .grid-3 { grid-template-columns: repeat(2, 1fr); }
+            .card { padding: 22px; }
+            .chart { height: 340px; min-height: 280px; }
+        }
+        @media (max-width: 768px) {
+            .nav-menu { display: none !important; }
+            .mobile-menu-btn { display: block; }
+            .kpi-section { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+            .kpi-card { padding: 18px 14px; }
+            .kpi-value { font-size: 26px; }
+            .grid-2, .grid-2-1, .grid-3 { grid-template-columns: 1fr; gap: 16px; }
+            main { padding: 20px 14px 40px; }
+            .card { padding: 18px; border-radius: var(--radius-md); }
+            .card-title { font-size: 16px; }
+            .chart { height: 300px; min-height: 250px; }
+            .nav-inner { padding: 0 14px; }
+            .nav-brand h1 { font-size: 17px; }
+            .nav-brand-icon { width: 32px; height: 32px; font-size: 16px; }
+            .upload-box { padding: 40px 20px; }
+            .upload-title { font-size: 18px; }
+            table { font-size: 13px; min-width: 500px; }
+            th, td { padding: 10px 12px; }
+            .contrast-header { gap: 12px; }
+            .contrast-kpi { padding: 18px; }
+            .contrast-kpi > div:last-child { font-size: 24px; }
+            .list-item { padding: 12px; }
+            .list-title { font-size: 14px; }
+            #toast-container { top: 70px; right: 10px; left: 10px; max-width: none; }
+        }
+        @media (max-width: 480px) {
+            .kpi-section { grid-template-columns: 1fr; }
+            .kpi-value { font-size: 28px; }
+            .chart { height: 260px; min-height: 220px; }
+            .upload-box { padding: 32px 16px; }
+            .upload-icon { font-size: 40px; }
+            .btn { padding: 10px 18px; font-size: 14px; }
+            .tab-btn { padding: 6px 12px; font-size: 13px; }
+            .filter-chip { padding: 6px 10px; font-size: 13px; }
+            .contrast-kpi > div:last-child { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <a href="#main-content" class="skip-link" aria-label="跳转到主要内容">跳到内容</a>
+
+    <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <div id="loading">
+        <div class="spinner"></div>
+        <p style="color:var(--text-tertiary);margin-top:20px;font-weight:600;font-size:16px;">正在分析数据...</p>
+    </div>
+
+    <nav id="navbar" role="navigation" aria-label="主导航">
+        <div class="nav-inner">
+            <div class="nav-brand">
+                <div class="nav-brand-icon" aria-hidden="true">📊</div>
+                <h1>成绩智能分析系统</h1>
+            </div>
+            <div class="nav-menu" id="navMenu" role="tablist" aria-label="功能页面">
+                <button class="nav-btn active" role="tab" aria-selected="true" onclick="show('dashboard')" id="nav-dashboard" aria-controls="section-dashboard">数据概览</button>
+                <button class="nav-btn" role="tab" aria-selected="false" onclick="show('class')" id="nav-class" aria-controls="section-class">班级分析</button>
+                <button class="nav-btn" role="tab" aria-selected="false" onclick="show('teacher')" id="nav-teacher" aria-controls="section-teacher">教师绩效</button>
+                <button class="nav-btn" role="tab" aria-selected="false" onclick="show('student')" id="nav-student" aria-controls="section-student">学生分析</button>
+                <button class="nav-btn" role="tab" aria-selected="false" onclick="show('export')" id="nav-export" aria-controls="section-export">数据导出</button>
+                <button class="nav-btn" role="tab" aria-selected="false" onclick="show('contrast')" id="nav-contrast" aria-controls="section-contrast">考试对比</button>
+            </div>
+            <div class="nav-controls">
+                <select id="exam-select" class="exam-select" onchange="switchExam(this.value)" style="max-width:200px;min-width:140px;" aria-label="选择考试">
+                    <option value="">暂无考试数据</option>
+                </select>
+                <label for="globalFileInput" class="btn btn-sm" style="cursor:pointer;">📁 上传</label>
+                <button class="btn btn-sm btn-danger" onclick="deleteCurrentExam()" id="del-exam-btn" style="display:none" aria-label="删除当前考试">🗑️</button>
+                <button class="mobile-menu-btn" onclick="toggleMobileMenu()" id="mobileMenuBtn" aria-label="打开菜单" aria-expanded="false">☰</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="mobile-nav-overlay" id="mobileNavOverlay" onclick="toggleMobileMenu()" role="presentation"></div>
+    <div class="mobile-nav-menu" id="mobileNavMenu" role="menu" aria-label="移动端导航">
+        <button class="nav-btn active" role="menuitem" onclick="show('dashboard'); toggleMobileMenu();" id="nav-mobile-dashboard">数据概览</button>
+        <button class="nav-btn" role="menuitem" onclick="show('class'); toggleMobileMenu();" id="nav-mobile-class">班级分析</button>
+        <button class="nav-btn" role="menuitem" onclick="show('teacher'); toggleMobileMenu();" id="nav-mobile-teacher">教师绩效</button>
+        <button class="nav-btn" role="menuitem" onclick="show('student'); toggleMobileMenu();" id="nav-mobile-student">学生分析</button>
+        <button class="nav-btn" role="menuitem" onclick="show('export'); toggleMobileMenu();" id="nav-mobile-export">数据导出</button>
+        <button class="nav-btn" role="menuitem" onclick="show('contrast'); toggleMobileMenu();" id="nav-mobile-contrast">考试对比</button>
+    </div>
+
+    <main id="main-content" tabindex="-1">
+        <div id="upload-section" class="upload-section" style="margin-bottom:32px;">
+            <div class="upload-box" id="uploadBox" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="endDrop(event)" role="button" aria-label="上传成绩 Excel 文件" tabindex="0">
+                <label for="globalFileInput" style="position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer;z-index:1;" aria-label="选择 Excel 文件"></label>
+                <span class="upload-icon">📤</span>
+                <div class="upload-title">上传成绩 Excel</div>
+                <p class="upload-desc">拖拽文件到此处或点击上传，支持 .xlsx / .xls（最大50MB）</p>
+            </div>
+        </div>
+        <input type="file" id="globalFileInput" accept=".xlsx,.xls" onchange="upload(event)" style="display:none">
+
+        <div id="kpi-section" class="kpi-section" style="display:none" role="region" aria-label="关键指标">
+            <div class="kpi-card"><div class="kpi-label">考生总数</div><div class="kpi-value" id="kpi-students">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">班级数量</div><div class="kpi-value" id="kpi-classes">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">年级均分</div><div class="kpi-value" id="kpi-avg">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">最强班级</div><div class="kpi-value" id="kpi-top">-</div></div>
+            <div class="kpi-card"><div class="kpi-label">选科组合</div><div class="kpi-value" id="kpi-combo">0</div></div>
+        </div>
+
+        <!-- 数据概览 -->
+        <div id="section-dashboard" role="tabpanel" aria-labelledby="nav-dashboard">
+            <div class="grid-2-1">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">📊 班级均分排名</div>
+                        <div class="tab-group" role="tablist" aria-label="排名视图切换">
+                            <button class="tab-btn active" role="tab" aria-selected="true" onclick="switchView('total',this)" id="tab-total">总分</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" onclick="switchView('subject',this)" id="tab-subject">学科</button>
+                        </div>
+                    </div>
+                    <div id="chart-class-rank" class="chart" role="img" aria-label="班级均分排名柱状图"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><div class="card-title">🎨 选科组合分布</div></div>
+                    <div id="chart-combo" class="chart" role="img" aria-label="选科组合分布饼图"></div>
+                    <div id="combo-text" style="margin-top:16px;font-size:14px;color:var(--text-tertiary);line-height:1.8;"></div>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header"><div class="card-title">🎯 学科均分雷达图</div></div>
+                    <div id="chart-radar" class="chart" role="img" aria-label="学科均分雷达图"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><div class="card-title">📈 总分分数段分布</div></div>
+                    <div id="chart-dist" class="chart" role="img" aria-label="总分分数段分布柱状图"></div>
+                </div>
+            </div>
+            <!-- 新增：各科分数段分布 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📊 各科分数段分布</div>
+                    <select id="subj-dist-select" class="exam-select" onchange="renderSubjDist()" aria-label="选择科目">
+                        <option value="chinese">语文</option><option value="math">数学</option><option value="english">英语</option>
+                        <option value="physics">物理</option><option value="chemistry">化学</option><option value="biology">生物</option>
+                        <option value="politics">政治</option><option value="history">历史</option><option value="geography">地理</option>
+                    </select>
+                </div>
+                <div id="chart-subj-dist" class="chart" style="height:400px;" role="img" aria-label="各科分数段分布柱状图"></div>
+                <div id="subj-dist-stats" style="margin-top:20px;"></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><div class="card-title">📋 班级详细数据</div></div>
+                <div class="table-container" role="region" aria-label="班级详细数据表格" tabindex="0">
+                    <table id="table-class">
+                        <thead><tr><th>班级</th><th>人数</th><th>类型</th><th>语文</th><th>数学</th><th>英语</th><th>物理</th><th>化学</th><th>生物</th><th>政治</th><th>历史</th><th>地理</th><th>班均分</th><th>排名</th></tr></thead>
+                        <tbody id="tbody-class"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 班级分析 -->
+        <div id="section-class" class="hidden" role="tabpanel" aria-labelledby="nav-class">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                <span style="font-size:14px;font-weight:700;color:var(--text-secondary);">数据范围：</span>
+                <button id="btn-80p-toggle" onclick="toggle80P(this)" style="padding:6px 16px;border-radius:100px;border:2px solid #6366f1;background:transparent;color:#6366f1;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;">📊 全部</button>
+            </div>
+            <div class="grid-2">
+                <div class="card"><div class="card-header"><div class="card-title">🔥 学科热力图</div></div><div id="chart-heatmap" class="chart" role="img" aria-label="学科热力图"></div></div>
+                <div class="card"><div class="card-header"><div class="card-title">📊 按选科分组对比</div></div><div id="chart-type-group" class="chart" role="img" aria-label="选科分组对比柱状图"></div></div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📦 班级成绩分布箱线图</div>
+                    <select id="boxplot-subject" class="exam-select" onchange="renderBoxplot()" aria-label="选择学科">
+                        <option value="chinese">语文</option><option value="math">数学</option><option value="english">英语</option>
+                        <option value="physics">物理</option><option value="chemistry">化学</option><option value="biology">生物</option>
+                        <option value="politics">政治</option><option value="history">历史</option><option value="geography">地理</option>
+                    </select>
+                </div>
+                <div id="chart-boxplot" class="chart" style="height:420px;" role="img" aria-label="班级成绩分布箱线图"></div>
+                <div id="boxplot-stats" style="margin-top:20px;"></div>
+            </div>
+            <div class="card"><div class="card-header"><div class="card-title">⚖️ 学科均衡度</div></div><div id="chart-balance" class="chart" role="img" aria-label="学科均衡度标准差图"></div></div>
+        </div>
+
+        <!-- 教师绩效 -->
+        <div id="section-teacher" class="hidden" role="tabpanel" aria-labelledby="nav-teacher">
+            <div class="grid-2">
+                <div class="card"><div class="card-header"><div class="card-title">👍 进步最大教师</div></div><div id="chart-teacher-top" class="chart" role="img" aria-label="进步最大教师柱状图"></div></div>
+                <div class="card"><div class="card-header"><div class="card-title">⚠️ 需关注教师</div></div><div id="chart-teacher-btm" class="chart" role="img" aria-label="需关注教师柱状图"></div></div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📋 教师绩效详细表</div>
+                    <select id="teacher-subj-filter" class="exam-select" onchange="renderTeacherTable()" aria-label="按科目筛选教师">
+                        <option value="">全部科目</option>
+                        <option value="语文">语文</option><option value="数学">数学</option><option value="英语">英语</option>
+                        <option value="物理">物理</option><option value="化学">化学</option><option value="生物">生物</option>
+                        <option value="政治">政治</option><option value="历史">历史</option><option value="地理">地理</option>
+                    </select>
+                </div>
+                <div class="table-container" role="region" aria-label="教师绩效详细表格" tabindex="0">
+                    <table id="table-teacher">
+                        <thead><tr><th>科目</th><th>教师</th><th>班级</th><th>入班%</th><th>当前%</th><th>差值</th><th>赋分</th><th>评级</th></tr></thead>
+                        <tbody id="tbody-teacher"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 学生分析 -->
+        <div id="section-student" class="hidden" role="tabpanel" aria-labelledby="nav-student">
+            <div class="grid-2-1">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">🎓 成绩分布散点图</div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <select id="f-class" onchange="filterStu()" aria-label="筛选班级"><option value="">全部班级</option></select>
+                            <select id="f-type" onchange="filterStu()" aria-label="筛选选科组合"><option value="">全部组合</option></select>
+                        </div>
+                    </div>
+                    <div id="chart-scatter" class="chart" role="img" aria-label="成绩分布散点图"></div>
+                </div>
+                <div class="card"><div class="card-header"><div class="card-title">🏆 尖子生榜单</div></div><div id="top-list" style="max-height:380px;overflow:auto;" role="list" aria-label="尖子生榜单"></div></div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📊 偏科分析（雷达图）</div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <select id="bias-class-select" class="exam-select" onchange="onBiasClassChange()" aria-label="筛选班级"><option value="">全部班级</option></select>
+                        <select id="bias-stu-select" class="exam-select" onchange="renderBias()" style="min-width:140px;" aria-label="选择学生"><option value="">-- 请选择学生 --</option></select>
+                    </div>
+                </div>
+                <div id="chart-bias" class="chart" style="height:400px;" role="img" aria-label="偏科分析雷达图"></div>
+            </div>
+        </div>
+
+        <!-- 数据导出 -->
+        <div id="section-export" class="hidden" role="tabpanel" aria-labelledby="nav-export">
+            <div class="grid-2" style="margin-bottom:24px;">
+                <div class="card">
+                    <div class="card-header"><div class="card-title">📥 导出组合前N名</div></div>
+                    <div style="margin-bottom:20px;"><label>选择组合：</label><div id="chk-combos" style="display:flex;flex-wrap:wrap;gap:10px;"></div></div>
+                    <div style="margin-bottom:20px;"><label for="n-combo">前N名：</label><input type="number" id="n-combo" value="50" min="1" max="500" aria-label="组合前N名数量"></div>
+                    <button class="btn" style="width:100%" onclick="exportCombo()">📥 导出Excel</button>
+                    <div id="preview-combo" class="preview-table" style="margin-top:20px;"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><div class="card-title">📥 导出各班前N名</div></div>
+                    <div style="margin-bottom:20px;"><label>选择班级（<a href="#" onclick="toggleAllCls();return false" style="color:var(--system-blue);font-weight:600;">全选/取消</a>）：</label><div id="chk-classes" style="display:flex;flex-wrap:wrap;gap:10px;"></div></div>
+                    <div style="margin-bottom:20px;"><label for="n-class">每班前N名：</label><input type="number" id="n-class" value="5" min="1" max="50" aria-label="每班前N名数量"></div>
+                    <button class="btn" style="width:100%" onclick="exportClass()">📥 导出Excel</button>
+                    <div id="preview-class" class="preview-table" style="margin-top:20px;"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><div class="card-title">📈 导出各班进步前N名（基于班内排名进步）</div></div>
+                <div class="grid-3" style="margin-bottom:20px;">
+                    <div><label for="progress-base-exam">基准考试</label><select id="progress-base-exam" class="exam-select" style="width:100%;"><option value="">请选择</option></select></div>
+                    <div><label for="progress-target-exam">对比考试</label><select id="progress-target-exam" class="exam-select" style="width:100%;"><option value="">请选择</option></select></div>
+                    <div><label for="n-progress">每班前N名</label><input type="number" id="n-progress" value="5" min="1" max="50"></div>
+                </div>
+                <div style="margin-bottom:20px;"><label>选择班级（<a href="#" onclick="toggleProgressCls();return false" style="color:var(--system-blue);font-weight:600;">全选/取消</a>）：</label><div id="chk-progress-classes" style="display:flex;flex-wrap:wrap;gap:10px;"></div></div>
+                <button class="btn" style="width:100%" onclick="exportProgress()">📥 导出Excel</button>
+                <div id="preview-progress" class="preview-table" style="margin-top:20px;"></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><div class="card-title">🏆 奖状打印（一键导出）</div></div>
+                <div class="grid-3" style="margin-bottom:24px;">
+                    <div><label for="jh_score">京华奖分数线（总分≥）</label><input type="number" id="jh_score" value="600" step="1" class="w-full"></div>
+                    <div><label for="hist_n">历史类前N名</label><input type="number" id="hist_n" value="20" step="1" min="1" class="w-full"></div>
+                    <div><label for="phys_n">物理类前N名</label><input type="number" id="phys_n" value="50" step="1" min="1" class="w-full"></div>
+                </div>
+                <button class="btn btn-success" style="width:100%;" onclick="generateAwardZip()">📦 生成并导出奖状压缩包</button>
+                <div id="award-preview" class="preview-table" style="margin-top:20px; font-size:14px; color:var(--text-tertiary); line-height:1.8;"></div>
+            </div>
+        </div>
+
+        <!-- 考试对比 -->
+        <div id="section-contrast" class="hidden" role="tabpanel" aria-labelledby="nav-contrast">
+            <div class="card">
+                <div class="contrast-header">
+                    <div style="flex:1;min-width:200px;"><label for="contrast-base">基准考试</label><select id="contrast-base" class="exam-select" style="width:100%;" onchange="onContrastExamChange()"><option value="">请选择考试</option></select></div>
+                    <div style="font-size:28px;font-weight:200;color:var(--text-tertiary);padding-bottom:10px;" aria-hidden="true">VS</div>
+                    <div style="flex:1;min-width:200px;"><label for="contrast-target">对比考试</label><select id="contrast-target" class="exam-select" style="width:100%;" onchange="onContrastExamChange()"><option value="">请选择考试</option></select></div>
+                    <button class="btn" onclick="initContrastChart()">🔄 生成对比</button>
+                </div>
+                <div id="contrast-empty" class="empty-state">
+                    <span class="empty-icon">📊</span>
+                    <p>请选择两场考试进行对比分析</p>
+                </div>
+                <div id="contrast-content" class="hidden">
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;">
+                        <div class="contrast-kpi"><div>年级均分变化</div><div id="contrast-avg-diff" style="color:var(--text-primary);">0</div></div>
+                        <div class="contrast-kpi"><div>进步学生数</div><div id="contrast-stu-up" style="color:var(--system-green);">0</div></div>
+                        <div class="contrast-kpi"><div>退步学生数</div><div id="contrast-stu-down" style="color:var(--system-red);">0</div></div>
+                        <div class="contrast-kpi"><div>匹配学生数</div><div id="contrast-stu-match" style="color:var(--system-blue);">0</div></div>
+                    </div>
+                    <div class="tab-group" style="margin-bottom:24px;" role="tablist" aria-label="对比视图切换">
+                        <button class="tab-btn active" role="tab" aria-selected="true" onclick="switchContrastTab('class',this)">班级对比</button>
+                        <button class="tab-btn" role="tab" aria-selected="false" onclick="switchContrastTab('student',this)">学生对比</button>
+                    </div>
+                    <div id="contrast-class-tab" role="tabpanel">
+                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                            <span style="font-size:14px;font-weight:700;color:var(--text-secondary);">数据范围：</span>
+                            <button id="btn-80p-contrast" onclick="toggle80PContrast(this)" style="padding:6px 16px;border-radius:100px;border:2px solid #6366f1;background:transparent;color:#6366f1;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;">📊 全部</button>
+                        </div>
+                        <div class="grid-2">
+                            <div class="card"><div class="card-header" style="font-size:16px;font-weight:700;">📊 班级均分进退步对比</div><div id="chart-class-diff" class="chart" role="img" aria-label="班级均分进退步对比图"></div></div>
+                            <div class="card"><div class="card-header" style="font-size:16px;font-weight:700;">🏆 班级排名变化对比</div><div id="chart-class-rank-diff" class="chart" role="img" aria-label="班级排名变化对比图"></div></div>
+                        </div>
+                        <div class="card"><div class="card-header" style="font-size:16px;font-weight:700;">🔬 各学科均分进退步热力图</div><div id="chart-subj-diff-heatmap" class="chart" role="img" aria-label="各学科均分进退步热力图"></div></div>
+                        <div class="card">
+                            <div class="card-header" style="font-size:16px;font-weight:700;">📋 班级进退步详细表</div>
+                            <div class="table-container" role="region" aria-label="班级进退步详细表格" tabindex="0">
+                                <table id="table-class-contrast">
+                                    <thead><tr><th>班级</th><th>基准均分</th><th>对比均分</th><th>均分变化</th><th>基准排名</th><th>对比排名</th><th>排名变化</th></tr></thead>
+                                    <tbody id="tbody-class-contrast"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="contrast-student-tab" class="hidden" role="tabpanel">
+                        <div class="grid-2">
+                            <div class="card"><div class="card-header" style="font-size:16px;font-weight:700;">📈 学生总分进退步分布</div><div id="chart-stu-diff" class="chart" role="img" aria-label="学生总分进退步分布图"></div></div>
+                            <div class="card"><div class="card-header" style="font-size:16px;font-weight:700;">🎯 两次考试排名对比散点图</div><div id="chart-stu-rank-scatter" class="chart" role="img" aria-label="两次考试排名对比散点图"></div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header" style="font-size:16px;font-weight:700;">🎓 学生单科进退步雷达图</div>
+                            <div style="display:flex;gap:14px;align-items:center;margin-bottom:20px;flex-wrap:wrap;">
+                                <select id="stu-class-filter" class="exam-select" onchange="onClassFilterChange()" aria-label="筛选学生班级"><option value="">全部班级</option></select>
+                                <select id="stu-select" class="exam-select" onchange="renderStuSubjContrast()" style="min-width:160px;" aria-label="选择学生"><option value="">-- 请选择 --</option></select>
+                            </div>
+                            <div id="chart-stu-subj-radar" class="chart" role="img" aria-label="学生单科进退步雷达图"></div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="card"><div class="card-header" style="font-size:16px;font-weight:700;">👍 进步最大TOP20</div><div id="stu-top-list" style="max-height:420px;overflow:auto;" role="list" aria-label="进步最大TOP20"></div></div>
+                            <div class="card"><div class="card-header" style="font-size:16px;font-weight:700;">⚠️ 退步最大TOP20</div><div id="stu-btm-list" style="max-height:420px;overflow:auto;" role="list" aria-label="退步最大TOP20"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 脚本在body末尾异步加载，不阻塞渲染 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" defer></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+
+    <script>
+    // ============================================================
+    // 🔒 安全工具函数
+    // ============================================================
+    /** HTML 转义，防止 XSS */
+    function esc(str) {
+        if (str == null) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // ============================================================
+    // 🔔 Toast 通知系统（替代 alert）
+    // ============================================================
+    function showToast(msg, type) {
+        type = type || 'info';
+        var container = document.getElementById('toast-container');
+        var toast = document.createElement('div');
+        var icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+        toast.className = 'toast toast-' + type;
+        toast.setAttribute('role', 'status');
+        toast.innerHTML = '<span style="font-size:18px;flex-shrink:0;">' + (icons[type] || '') + '</span><span>' + esc(msg) + '</span>';
+        container.appendChild(toast);
+        setTimeout(function() {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 3000);
+    }
+
+    /** 确认对话框替代 confirm */
+    function confirmAction(msg, onOk) {
+        if (window.confirm(msg)) { onOk(); }
+    }
+
+    // ============================================================
+    // 📦 localStorage 安全封装
+    // ============================================================
+    function safeGetItem(key, fallback) {
+        try { var v = localStorage.getItem(key); return v != null ? v : fallback; }
+        catch(e) { console.warn('localStorage read failed:', e); return fallback; }
+    }
+    function safeSetItem(key, val) {
+        try { localStorage.setItem(key, val); }
+        catch(e) { showToast('存储空间不足，请清理旧数据', 'warning'); console.error('localStorage write failed:', e); }
+    }
+
+    // ============================================================
+    // 🌐 全局变量（IIFE 包裹避免全局污染核心逻辑）
+    // ============================================================
+    var DATA = { students: [], classOverview: [], classOverview80: [], teachers: [], combos: [], stats: {}, name: '未上传数据' };
+    var CHARTS = {};
+    var CONTRAST_CHARTS = {};
+    var SUBJECTS = ['语文', '数学', '英语', '物理', '化学', '生物', '政治', '历史', '地理'];
+    var SUBJ_KEYS = ['chinese', 'math', 'english', 'physics', 'chemistry', 'biology', 'politics', 'history', 'geography'];
+    var EXAMS = [];
+    var CURRENT_EXAM_ID = null;
+    var CURRENT_RANK_VIEW = 'total';
+    var USE_80P = false; // 🔧 是否使用前80%数据
+    var RESIZE_TIMER = null;
+    var DEBOUNCE_MS = 150;
+
+    // 🔧 获取当前使用的班级均分数据（根据 USE_80P 切换）
+    function getClassData() {
+        if (USE_80P) {
+            // 优先使用解析好的数据，若为空则实时计算
+            if (DATA.classOverview80 && DATA.classOverview80.length) return DATA.classOverview80;
+            var computed = computeClassOverview80();
+            if (computed.length) { DATA.classOverview80 = computed; }
+            return computed.length ? computed : DATA.classOverview;
+        }
+        return DATA.classOverview;
+    }
+
+    // 🔧 实时计算前80%学生班级均分（兜底方案）
+    function computeClassOverview80(students) {
+        var stu = students || (DATA && DATA.students) || [];
+        if (!stu.length) return [];
+        var classMap = {};
+        stu.forEach(function(s) {
+            var cls = s.class;
+            if (!cls) return;
+            if (!classMap[cls]) classMap[cls] = [];
+            classMap[cls].push(s);
+        });
+        var result = [];
+        Object.keys(classMap).sort(function(a,b){return a-b;}).forEach(function(cls) {
+            var list = classMap[cls];
+            // 按总分降序排列，取前80%
+            list.sort(function(a,b){return b.total - a.total;});
+            var keep = Math.max(1, Math.floor(list.length * 0.8));
+            var top = list.slice(0, keep);
+            var avg = function(key) {
+                var sum = 0, cnt = 0;
+                top.forEach(function(s){ var v = s[key]; if (v > 0) { sum += v; cnt++; } });
+                return cnt > 0 ? sum / cnt : 0;
+            };
+            result.push({
+                class: parseInt(cls),
+                count: keep,
+                chinese: avg('chinese'), math: avg('math'), english: avg('english'),
+                physics: avg('physics'), chemistry: avg('chemistry'), biology: avg('biology'),
+                politics: avg('politics'), history: avg('history'), geography: avg('geography'),
+                total_avg: avg('total'),
+                type: (top[0] && top[0].type) || ''
+            });
+        });
+        result.sort(function(a,b){return a.class - b.class;});
+        return result;
+    }
+
+    // 🔧 切换80%模式
+    function toggle80P(el) {
+        USE_80P = !USE_80P;
+        if (el) el.textContent = USE_80P ? '📊 前80%' : '📊 全部';
+        if (el) el.style.background = USE_80P ? '#f59e0b' : '';
+        if (el) el.style.color = USE_80P ? '#fff' : '';
+        // 同步更新对比页按钮
+        var cbtn = document.getElementById('btn-80p-contrast');
+        if (cbtn) { cbtn.textContent = USE_80P ? '📊 前80%' : '📊 全部'; cbtn.style.background = USE_80P ? '#f59e0b' : ''; cbtn.style.color = USE_80P ? '#fff' : ''; }
+        if (USE_80P) {
+            // 确保80%数据存在（优先Excel解析，缺则实时计算）
+            if (!DATA.classOverview80 || !DATA.classOverview80.length) {
+                var c80 = computeClassOverview80(DATA.students);
+                if (c80.length) {
+                    DATA.classOverview80 = c80;
+                    console.log('[80%切换] 实时计算了前80%数据，共' + c80.length + '个班级');
+                    showToast('已从原始数据计算前80%视图（' + c80.length + '个班级）', 'info');
+                } else {
+                    showToast('无法计算前80%数据，继续使用全部数据', 'warning');
+                }
+            }
+        }
+        refreshAll();
+        showToast(USE_80P ? '已切换为前80%数据视图' : '已切换为全部数据视图', 'info');
+    }
+
+    // 🔧 对比页专用切换
+    var USE_80P_CONTRAST = false;
+    function toggle80PContrast(el) {
+        USE_80P_CONTRAST = !USE_80P_CONTRAST;
+        USE_80P = USE_80P_CONTRAST;
+        if (el) el.textContent = USE_80P_CONTRAST ? '📊 前80%' : '📊 全部';
+        if (el) el.style.background = USE_80P_CONTRAST ? '#f59e0b' : '';
+        if (el) el.style.color = USE_80P_CONTRAST ? '#fff' : '';
+        // 同步更新班级分析页按钮
+        var abtn = document.getElementById('btn-80p-toggle');
+        if (abtn) { abtn.textContent = USE_80P_CONTRAST ? '📊 前80%' : '📊 全部'; abtn.style.background = USE_80P_CONTRAST ? '#f59e0b' : ''; abtn.style.color = USE_80P_CONTRAST ? '#fff' : ''; }
+        initContrastChart();
+        showToast(USE_80P_CONTRAST ? '对比已切换为前80%数据视图' : '对比已切换为全部数据视图', 'info');
+    }
+
+    // 图表容器 ID 映射
+    var DASHBOARD_CHART_IDS = ['chart-class-rank', 'chart-combo', 'chart-radar', 'chart-dist', 'chart-subj-dist'];
+    var CLASS_CHART_IDS = ['chart-heatmap', 'chart-type-group', 'chart-boxplot', 'chart-balance'];
+    var TEACHER_CHART_IDS = ['chart-teacher-top', 'chart-teacher-btm'];
+    var STUDENT_CHART_IDS = ['chart-scatter', 'chart-bias'];
+    var CONTRAST_CLASS_IDS = ['chart-class-diff', 'chart-class-rank-diff', 'chart-subj-diff-heatmap'];
+    var CONTRAST_STU_IDS = ['chart-stu-diff', 'chart-stu-rank-scatter', 'chart-stu-subj-radar'];
+    var ALL_CHART_IDS = DASHBOARD_CHART_IDS.concat(CLASS_CHART_IDS, TEACHER_CHART_IDS, STUDENT_CHART_IDS);
+    var ALL_CONTRAST_IDS = CONTRAST_CLASS_IDS.concat(CONTRAST_STU_IDS);
+
+    /** 按需初始化图表（仅初始化当前 section 所需的） */
+    function ensureCharts(ids, store) {
+        ids.forEach(function(id) {
+            var dom = document.getElementById(id);
+            if (!dom) return;
+            if (store[id] && !store[id].isDisposed()) return;
+            if (store[id]) store[id].dispose();
+            store[id] = echarts.init(dom);
+        });
+    }
+
+    /** 释放不在列表中的图表实例 */
+    function releaseChartsExcept(store, keepIds) {
+        Object.keys(store).forEach(function(id) {
+            if (keepIds.indexOf(id) === -1 && store[id] && !store[id].isDisposed()) {
+                store[id].dispose();
+                delete store[id];
+            }
+        });
+    }
+
+    /** 安全调整图表大小 */
+    function safeResize(store, ids) {
+        ids.forEach(function(id) {
+            try { if (store[id] && !store[id].isDisposed()) store[id].resize(); } catch(e) {}
+        });
+    }
+
+    // ============================================================
+    // 🚀 初始化（延迟加载图表）
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', function() {
+        // 仅初始化首屏图表
+        ensureCharts(DASHBOARD_CHART_IDS, CHARTS);
+        loadExams();
+        show('dashboard');
+        // 滚动阴影
+        window.addEventListener('scroll', function() {
+            document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 10);
+        });
+        // 防抖 resize
+        window.addEventListener('resize', function() {
+            if (RESIZE_TIMER) clearTimeout(RESIZE_TIMER);
+            RESIZE_TIMER = setTimeout(function() {
+                safeResize(CHARTS, ALL_CHART_IDS);
+                safeResize(CONTRAST_CHARTS, ALL_CONTRAST_IDS);
+            }, DEBOUNCE_MS);
+        });
+        // 键盘导航：点击上传区域
+        var uploadBox = document.getElementById('uploadBox');
+        uploadBox.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                document.getElementById('globalFileInput').click();
+            }
+        });
+    });
+
+    /** 页面切换 */
+    function show(sec) {
+        var sections = ['dashboard', 'class', 'teacher', 'student', 'export', 'contrast'];
+        sections.forEach(function(s) {
+            document.getElementById('section-' + s).classList.add('hidden');
+            var navBtn = document.getElementById('nav-' + s);
+            var mobileBtn = document.getElementById('nav-mobile-' + s);
+            navBtn.classList.remove('active');
+            navBtn.setAttribute('aria-selected', 'false');
+            if (mobileBtn) mobileBtn.classList.remove('active');
+        });
+        document.getElementById('section-' + sec).classList.remove('hidden');
+        var activeNav = document.getElementById('nav-' + sec);
+        var activeMobile = document.getElementById('nav-mobile-' + sec);
+        activeNav.classList.add('active');
+        activeNav.setAttribute('aria-selected', 'true');
+        if (activeMobile) activeMobile.classList.add('active');
+
+        // 聚焦主内容区
+        document.getElementById('main-content').focus();
+
+        // 按需加载当前 section 图表，释放其他
+        var chartMap = {
+            dashboard: DASHBOARD_CHART_IDS,
+            class: CLASS_CHART_IDS,
+            teacher: TEACHER_CHART_IDS,
+            student: STUDENT_CHART_IDS,
+            export: [],
+            contrast: []
+        };
+        var ids = chartMap[sec] || [];
+        if (ids.length) {
+            ensureCharts(ids, CHARTS);
+            releaseChartsExcept(CHARTS, ids);
+        } else {
+            // export 页无图表，全部释放
+            releaseChartsExcept(CHARTS, []);
+        }
+        // 对比图表：切换 section 时也释放（仅对比页需要）
+        if (sec !== 'contrast') {
+            Object.keys(CONTRAST_CHARTS).forEach(function(k) {
+                if (CONTRAST_CHARTS[k] && !CONTRAST_CHARTS[k].isDisposed()) {
+                    CONTRAST_CHARTS[k].dispose();
+                    delete CONTRAST_CHARTS[k];
+                }
+            });
+        }
+
+        requestAnimationFrame(function() {
+            safeResize(CHARTS, ids);
+            safeResize(CONTRAST_CHARTS, sec === 'contrast' ? ALL_CONTRAST_IDS : []);
+            renderSection(sec);
+        });
+    }
+
+    function renderSection(sec) {
+        if (!DATA.students.length) return;
+        if (sec === 'dashboard') { CURRENT_RANK_VIEW = 'total'; renderDashboard(); }
+        else if (sec === 'class') renderClass();
+        else if (sec === 'teacher') renderTeacher();
+        else if (sec === 'student') renderStudent();
+        else if (sec === 'export') initExport();
+        else if (sec === 'contrast') refreshContrastSelect();
+    }
+
+    // ============================================================
+    // 💾 考试数据管理
+    // ============================================================
+    function loadExams() {
+        try {
+            var s = safeGetItem('exam_list', '[]');
+            EXAMS = JSON.parse(s) || [];
+            var c = safeGetItem('current_exam_id', null);
+            if (c) CURRENT_EXAM_ID = c;
+        } catch(e) { EXAMS = []; showToast('数据加载异常，已重置', 'warning'); }
+        refreshExamSelect();
+        refreshContrastSelect();
+        refreshProgressExamSelects();
+        if (CURRENT_EXAM_ID && EXAMS.length) {
+            var t = EXAMS.find(function(e) { return e.id == CURRENT_EXAM_ID; });
+            if (t) { DATA = t.data; afterExamLoad(); saveExams(); return; }
+        }
+        if (EXAMS.length) switchExam(EXAMS[0].id);
+        else { resetUI(); }
+    }
+
+    function resetUI() {
+        document.getElementById('upload-section').classList.remove('hidden');
+        document.getElementById('kpi-section').style.display = 'none';
+        document.getElementById('del-exam-btn').style.display = 'none';
+        ['dashboard', 'class', 'teacher', 'student', 'export', 'contrast'].forEach(function(s) {
+            document.getElementById('section-' + s).classList.add('hidden');
+        });
+    }
+
+    function saveExams() {
+        safeSetItem('exam_list', JSON.stringify(EXAMS));
+        if (CURRENT_EXAM_ID) safeSetItem('current_exam_id', CURRENT_EXAM_ID);
+    }
+
+    function refreshExamSelect() {
+        var sel = document.getElementById('exam-select');
+        sel.innerHTML = EXAMS.length
+            ? EXAMS.map(function(e) { return '<option value="' + e.id + '"' + (e.id == CURRENT_EXAM_ID ? ' selected' : '') + '>' + esc(e.name) + '</option>'; }).join('')
+            : '<option value="">暂无考试数据</option>';
+    }
+
+    function switchExam(id) {
+        var t = EXAMS.find(function(e) { return e.id == id; });
+        if (!t) return;
+        CURRENT_EXAM_ID = id;
+        DATA = t.data;
+        afterExamLoad();
+        saveExams();
+        var cur = 'dashboard';
+        ['dashboard', 'class', 'teacher', 'student', 'export', 'contrast'].forEach(function(s) {
+            if (!document.getElementById('section-' + s).classList.contains('hidden')) cur = s;
+        });
+        CURRENT_RANK_VIEW = 'total';
+        show(cur);
+    }
+
+    function afterExamLoad() {
+        // 确保 classOverview80 存在（兼容旧数据）
+        if (!DATA.classOverview80 || !DATA.classOverview80.length) {
+            var c80 = computeClassOverview80(DATA.students);
+            if (c80.length) DATA.classOverview80 = c80;
+        }
+        document.getElementById('upload-section').classList.add('hidden');
+        document.getElementById('kpi-section').style.display = 'grid';
+        document.getElementById('del-exam-btn').style.display = 'inline-flex';
+        updateKPI();
+    }
+
+    function deleteCurrentExam() {
+        if (!CURRENT_EXAM_ID) return;
+        confirmAction('确定删除「' + DATA.name + '」？此操作不可恢复。', function() {
+            EXAMS = EXAMS.filter(function(e) { return e.id != CURRENT_EXAM_ID; });
+            CURRENT_EXAM_ID = null;
+            saveExams();
+            showToast('考试数据已删除', 'success');
+            loadExams();
+        });
+    }
+
+    // ============================================================
+    // 📤 文件上传与解析
+    // ============================================================
+    var MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+
+    function upload(e) {
+        var f = e.target.files[0];
+        if (!f) return;
+        if (f.size > MAX_FILE_SIZE) {
+            showToast('文件过大（最大50MB），请压缩后重试', 'error');
+            e.target.value = '';
+            return;
+        }
+        if (!/\.xlsx?$/i.test(f.name)) {
+            showToast('仅支持 .xlsx 和 .xls 格式', 'error');
+            e.target.value = '';
+            return;
+        }
+        parseFile(f);
+        e.target.value = '';
+    }
+
+    function drop(e) {
+        e.preventDefault();
+        var box = e.target.closest('.upload-box');
+        if (box) box.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+            var f = e.dataTransfer.files[0];
+            if (f.size > MAX_FILE_SIZE) { showToast('文件过大（最大50MB）', 'error'); return; }
+            parseFile(f);
+        }
+    }
+
+    function allowDrop(e) { e.preventDefault(); var b = e.target.closest('.upload-box'); if (b) b.classList.add('dragover'); }
+    function endDrop(e) { var b = e.target.closest('.upload-box'); if (b) b.classList.remove('dragover'); }
+
+    function parseFile(file) {
+        document.getElementById('loading').style.display = 'flex';
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                var arr = new Uint8Array(e.target.result);
+                if (!arr || arr.length === 0) throw new Error('文件内容为空');
+                var wb = XLSX.read(arr, { type: 'array' });
+                console.log('[解析] Sheet名称:', JSON.stringify(wb.SheetNames));
+                var parsed = parseWorkbook(wb);
+                if (!parsed.students.length) throw new Error('未解析到学生数据，请检查Excel格式（需包含"成绩册"工作表）');
+                var id = Date.now();
+                var name = file.name.replace(/\.xlsx?$/i, '');
+                if (EXAMS.some(function(ex) { return ex.name === name; })) name += '_' + new Date().toLocaleDateString();
+                // 如果 classOverview80 为空，实时计算
+                if (!parsed.classOverview80 || !parsed.classOverview80.length) {
+                    console.warn('[解析] 未从Excel解析到80%数据，将实时计算');
+                    parsed.classOverview80 = computeClassOverview80(parsed.students);
+                }
+                console.log('[解析] classOverview80 班级数:', parsed.classOverview80 ? parsed.classOverview80.length : 0);
+                var exam = { id: id, name: name, data: { students: parsed.students, classOverview: parsed.classOverview, classOverview80: parsed.classOverview80 || [], teachers: parsed.teachers, combos: parsed.combos, stats: parsed.stats, name: name } };
+                EXAMS.push(exam);
+                CURRENT_EXAM_ID = id;
+                DATA = exam.data;
+                saveExams();
+                refreshExamSelect();
+                refreshContrastSelect();
+                refreshProgressExamSelects();
+                afterExamLoad();
+                CURRENT_RANK_VIEW = 'total';
+                show('dashboard');
+                refreshAll();
+                document.getElementById('loading').style.display = 'none';
+                showToast('已新增考试「' + name + '」', 'success');
+            } catch(err) {
+                document.getElementById('loading').style.display = 'none';
+                showToast('解析失败：' + err.message, 'error');
+                console.error('Parse error:', err);
+            }
+        };
+        reader.onerror = function() {
+            document.getElementById('loading').style.display = 'none';
+            showToast('文件读取失败，请重试', 'error');
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function parseWorkbook(wb) {
+        var res = { students: [], classOverview: [], teachers: [], combos: [], stats: {} };
+        var sheetNames = wb.SheetNames || [];
+
+        // 成绩册 sheet
+        if (sheetNames.includes('成绩册')) {
+            var ws = wb.Sheets['成绩册'];
+            var json = XLSX.utils.sheet_to_json(ws, { header: 1 });
+            if (!json || !json.length) throw new Error('"成绩册"工作表内容为空');
+            var hr = 0;
+            for (var i = 0; i < Math.min(5, json.length); i++) {
+                if (json[i] && json[i].some(function(c) { return c && String(c).includes('考号'); })) { hr = i; break; }
+            }
+            var heads = json[hr] || [];
+            res.students = json.slice(hr + 1).filter(function(row) { return row && row.length; }).map(function(row) {
+                var o = {};
+                heads.forEach(function(h, i) { if (h) o[h] = row[i]; });
+                return {
+                    id: String(o['考号'] || '').trim(),
+                    name: String(o['姓名'] || '').trim(),
+                    class: parseInt(o['班级']) || 0,
+                    type: String(o['类型'] || '').trim(),
+                    category: String(o['大类'] || '').trim(),
+                    chinese: parseFloat(o['语文']) || 0, math: parseFloat(o['数学']) || 0,
+                    english: parseFloat(o['英语']) || 0, physics: parseFloat(o['物理']) || 0,
+                    chemistry: parseFloat(o['化学']) || 0, biology: parseFloat(o['生物']) || 0,
+                    politics: parseFloat(o['政治']) || 0, history: parseFloat(o['历史']) || 0,
+                    geography: parseFloat(o['地理']) || 0, total: parseFloat(o['总分']) || 0,
+                    rank: parseInt(o['级次']) || 999, class_rank: parseInt(o['班次']) || 999
+                };
+            }).filter(function(s) { return s.id && s.name; });
+        }
+
+        // 各科均分 sheet
+        if (sheetNames.includes('各科均分')) {
+            var ws2 = wb.Sheets['各科均分'];
+            var json2 = XLSX.utils.sheet_to_json(ws2, { header: 1 });
+            var sr = 0;
+            for (var j = 0; j < Math.min(5, json2.length); j++) {
+                if (json2[j] && json2[j][0] && /^\d+/.test(String(json2[j][0]))) { sr = j; break; }
+            }
+            res.classOverview = json2.slice(sr).map(function(row) {
+                return {
+                    class: parseInt(row[0]) || 0, count: parseInt(row[1]) || 0,
+                    chinese: parseFloat(row[2]) || 0, math: parseFloat(row[4]) || 0,
+                    english: parseFloat(row[6]) || 0, physics: parseFloat(row[8]) || 0,
+                    chemistry: parseFloat(row[10]) || 0, biology: parseFloat(row[12]) || 0,
+                    politics: parseFloat(row[14]) || 0, history: parseFloat(row[16]) || 0,
+                    geography: parseFloat(row[18]) || 0, total_avg: parseFloat(row[20]) || 0,
+                    type: String(row[21] || '')
+                };
+            }).filter(function(c) { return c.class > 0; });
+        }
+
+        // 各科均分80% sheet（前80%学生）
+        if (sheetNames.includes('各科均分80%')) {
+            var ws80 = wb.Sheets['各科均分80%'];
+            var json80 = XLSX.utils.sheet_to_json(ws80, { header: 1 });
+            var sr80 = 0;
+            for (var k = 0; k < Math.min(5, json80.length); k++) {
+                if (json80[k] && json80[k][0] && /^\d+/.test(String(json80[k][0]))) { sr80 = k; break; }
+            }
+            res.classOverview80 = json80.slice(sr80).map(function(row) {
+                return {
+                    class: parseInt(row[0]) || 0, count: parseInt(row[1]) || 0,
+                    chinese: parseFloat(row[2]) || 0, math: parseFloat(row[4]) || 0,
+                    english: parseFloat(row[6]) || 0, physics: parseFloat(row[8]) || 0,
+                    chemistry: parseFloat(row[10]) || 0, biology: parseFloat(row[12]) || 0,
+                    politics: parseFloat(row[14]) || 0, history: parseFloat(row[16]) || 0,
+                    geography: parseFloat(row[18]) || 0, total_avg: parseFloat(row[20]) || 0,
+                    type: String(row[21] || '')
+                };
+            }).filter(function(c) { return c.class > 0; });
+        }
+
+        // 科内赋分 sheet
+        if (sheetNames.includes('科内赋分')) {
+            res.teachers = XLSX.utils.sheet_to_json(wb.Sheets['科内赋分']).map(function(row) {
+                return {
+                    subject: String(row['科目'] || ''), name: String(row['姓名'] || ''),
+                    classes: String(row['任课班级'] || ''), in_avg: parseFloat(row['入班百分位均分']) || 0,
+                    avg: parseFloat(row['百分位均分']) || 0, diff: parseFloat(row['百分位均分差']) || 0,
+                    score: parseFloat(row['赋分']) || 0
+                };
+            }).filter(function(t) { return t.subject && t.name; });
+        }
+
+        // 统计数据
+        if (res.students.length) {
+            var totals = res.students.map(function(s) { return s.total; });
+            var maxCls = res.classOverview.length
+                ? res.classOverview.reduce(function(a, b) { return a.total_avg > b.total_avg ? a : b; }, { total_avg: 0, class: 0 })
+                : { total_avg: 0, class: 0 };
+            res.stats = {
+                totalStudents: res.students.length,
+                totalClasses: res.classOverview.length,
+                avgScore: (totals.reduce(function(a, b) { return a + b; }, 0) / totals.length).toFixed(2),
+                topClass: maxCls.class,
+                topClassScore: maxCls.total_avg
+            };
+            var cg = {};
+            res.students.forEach(function(s) {
+                if (!cg[s.type]) cg[s.type] = [];
+                cg[s.type].push(s);
+            });
+            res.combos = Object.keys(cg).map(function(t) {
+                return { type: t, count: cg[t].length, avg: (cg[t].reduce(function(a, b) { return a + b.total; }, 0) / cg[t].length).toFixed(2) };
+            });
+        }
+        return res;
+    }
+
+    // ============================================================
+    // 📊 KPI & Dashboard
+    // ============================================================
+    function updateKPI() {
+        var cd = getClassData();
+        var totalStudents = DATA.students.length;
+        var displayCount = USE_80P ? cd.reduce(function(a,b){return a + b.count;}, 0) : totalStudents;
+        // 80% 模式下的年级均分
+        var gradeAvgNum = DATA.stats.avgScore || 0;
+        if (USE_80P) {
+            var all80 = [];
+            var classMap = {};
+            DATA.students.forEach(function(s) {
+                if (!classMap[s.class]) classMap[s.class] = [];
+                classMap[s.class].push(s);
+            });
+            Object.keys(classMap).forEach(function(cls) {
+                var list = classMap[cls];
+                list.sort(function(a,b){return b.total - a.total;});
+                var keep = Math.max(1, Math.floor(list.length * 0.8));
+                list.slice(0, keep).forEach(function(s) { all80.push(s.total); });
+            });
+            if (all80.length) gradeAvgNum = (all80.reduce(function(a,b){return a+b;},0) / all80.length).toFixed(2);
+        }
+        var topCls = cd.length ? cd.slice().sort(function(a,b){return b.total_avg - a.total_avg;})[0] : null;
+        document.getElementById('kpi-students').textContent = displayCount;
+        document.getElementById('kpi-classes').textContent = cd.length || 0;
+        document.getElementById('kpi-avg').textContent = gradeAvgNum;
+        document.getElementById('kpi-top').textContent = topCls ? topCls.class + '班' : '-';
+        document.getElementById('kpi-combo').textContent = (DATA.combos && DATA.combos.length) || 0;
+    }
+
+    function renderDashboard() {
+        var cd = getClassData();
+        if (!cd.length) return;
+        var sorted = cd.slice().sort(function(a, b) { return b.total_avg - a.total_avg; });
+        var sortedByClass = cd.slice().sort(function(a, b) { return a.class - b.class; });
+
+        // 班级排名图
+        var c1 = CHARTS['chart-class-rank'];
+        if (c1) {
+            if (CURRENT_RANK_VIEW === 'total') {
+                c1.setOption({
+                    tooltip: { trigger: 'axis', valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+                    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                    xAxis: { type: 'category', data: sorted.map(function(c) { return c.class + '班'; }) },
+                    yAxis: { type: 'value', name: '班均分' },
+                    series: [{ type: 'bar', data: sorted.map(function(c, i) {
+                        return { value: c.total_avg, itemStyle: { color: i === 0 ? '#f59e0b' : i === 1 ? '#9ca3af' : i === 2 ? '#b45309' : '#6366f1' } };
+                    }), barWidth: '60%', label: { show: true, position: 'top', formatter: function(p) { return p.value.toFixed(2); } } }]
+                }, { notMerge: true });
+            } else {
+                c1.setOption({
+                    tooltip: { trigger: 'axis', valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+                    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                    legend: { data: SUBJECTS, top: 0, textStyle: { fontSize: 12 } },
+                    xAxis: { type: 'category', data: sortedByClass.map(function(c) { return c.class + '班'; }) },
+                    yAxis: { type: 'value', name: '均分' },
+                    series: SUBJECTS.map(function(sub, i) {
+                        return { name: sub, type: 'bar', data: sortedByClass.map(function(c) { return c[SUBJ_KEYS[i]] || 0; }), barWidth: '60%', label: { show: false } };
+                    })
+                }, { notMerge: true });
+            }
+        }
+
+        // 选科饼图
+        var c2 = CHARTS['chart-combo'];
+        if (c2 && DATA.combos) {
+            var colors = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#f43f5e', '#84cc16'];
+            c2.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c}人 ({d}%)' },
+                legend: { orient: 'vertical', left: 'left', top: 'center', textStyle: { fontSize: 13 } },
+                series: [{ type: 'pie', radius: ['40%', '70%'], center: ['60%', '50%'],
+                    itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 },
+                    label: { show: true, formatter: '{b}\n{c}人', fontSize: 13 },
+                    data: DATA.combos.map(function(c, i) { return { value: c.count, name: c.type, itemStyle: { color: colors[i % colors.length] } }; })
+                }]
+            }, { notMerge: true });
+        }
+        document.getElementById('combo-text').innerHTML = (DATA.combos || []).map(function(c) {
+            return '<span class="badge bp">' + esc(c.type) + '</span> ' + c.count + '人 均分' + c.avg;
+        }).join(' | ');
+
+        // 雷达图
+        if (CHARTS['chart-radar']) {
+            var avgScores = SUBJ_KEYS.map(function(key) {
+                var vals = DATA.classOverview.map(function(c) { return c[key] || 0; }).filter(function(v) { return v > 0; });
+                return vals.length ? (vals.reduce(function(a, b) { return a + b; }, 0) / vals.length) : 0;
+            });
+            var top = sorted[0] || {};
+            CHARTS['chart-radar'].setOption({
+                tooltip: { valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+                legend: { data: ['年级平均', (top.class || '') + '班(最强)'], bottom: 0, textStyle: { fontSize: 13 } },
+                radar: { indicator: SUBJECTS.map(function(s) { return { name: s, max: 150 }; }), shape: 'polygon' },
+                series: [{ type: 'radar', data: [
+                    { value: avgScores, name: '年级平均', areaStyle: { opacity: 0.2 }, lineStyle: { color: '#6366f1' } },
+                    { value: SUBJ_KEYS.map(function(k) { return top[k] || 0; }), name: (top.class || '') + '班(最强)', areaStyle: { opacity: 0.2 }, lineStyle: { color: '#f59e0b' } }
+                ] }]
+            }, { notMerge: true });
+        }
+
+        // 分数段分布
+        if (CHARTS['chart-dist']) {
+            var totals = DATA.students.map(function(s) { return s.total; });
+            var bins = [0, 200, 300, 350, 400, 450, 500, 550, 600, 700];
+            var labels = ['<200', '200-300', '300-350', '350-400', '400-450', '450-500', '500-550', '550-600', '600+'];
+            var counts = labels.map(function() { return 0; });
+            totals.forEach(function(t) {
+                for (var i = 0; i < bins.length - 1; i++) { if (t >= bins[i] && t < bins[i + 1]) { counts[i]++; return; } }
+                if (t >= 600) counts[counts.length - 1]++;
+                if (t < 200) counts[0]++;
+            });
+            CHARTS['chart-dist'].setOption({
+                tooltip: { trigger: 'axis' }, xAxis: { type: 'category', data: labels }, yAxis: { type: 'value', name: '人数' },
+                series: [{ type: 'bar', data: counts, barWidth: '80%', itemStyle: { color: '#6366f1' }, label: { show: true, position: 'top' } }]
+            }, { notMerge: true });
+        }
+
+        // 班级表格
+        document.getElementById('tbody-class').innerHTML = sorted.map(function(c, i) {
+            var bc = (c.type || '').indexOf('历') >= 0 ? 'bg' : (c.type || '').indexOf('物') >= 0 ? 'bb' : 'bo';
+            return '<tr><td style="font-weight:700">' + c.class + '班</td><td>' + c.count + '</td>' +
+                '<td><span class="badge ' + bc + '">' + esc(c.type) + '</span></td>' +
+                ['chinese','math','english','physics','chemistry','biology','politics','history','geography'].map(function(k) {
+                    return '<td>' + (c[k] ? c[k].toFixed(2) : '-') + '</td>';
+                }).join('') +
+                '<td><strong>' + c.total_avg.toFixed(2) + '</strong></td>' +
+                '<td><span class="badge bp">第' + (i + 1) + '名</span></td></tr>';
+        }).join('');
+
+        renderSubjDist();
+    }
+
+    function switchView(type, btn) {
+        document.querySelectorAll('#section-dashboard .tab-btn').forEach(function(b) {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        CURRENT_RANK_VIEW = type;
+        var c = CHARTS['chart-class-rank'];
+        if (!c || !DATA.classOverview.length) return;
+        if (type === 'subject') {
+            var sortedByClass = getClassData().slice().sort(function(a, b) { return a.class - b.class; });
+            c.setOption({
+                tooltip: { trigger: 'axis', valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+                grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                legend: { data: SUBJECTS, top: 0, textStyle: { fontSize: 12 } },
+                xAxis: { type: 'category', data: sortedByClass.map(function(c) { return c.class + '班'; }) },
+                yAxis: { type: 'value', name: '均分' },
+                series: SUBJECTS.map(function(sub, i) {
+                    return { name: sub, type: 'bar', data: sortedByClass.map(function(c) { return c[SUBJ_KEYS[i]] || 0; }), barWidth: '60%', label: { show: false } };
+                })
+            }, { notMerge: true });
+        } else { renderDashboard(); }
+    }
+
+    // ============================================================
+    // 📊 各科分数段分布（新增）
+    // ============================================================
+    function renderSubjDist() {
+        var chart = CHARTS['chart-subj-dist'];
+        if (!chart) return;
+        var sel = document.getElementById('subj-dist-select');
+        var subjKey = sel ? sel.value : 'chinese';
+        var subjIdx = SUBJ_KEYS.indexOf(subjKey);
+        var subjName = SUBJECTS[subjIdx >= 0 ? subjIdx : 0];
+        // 收集所有学生该科成绩（排除0分缺考）
+        var scores = DATA.students.map(function(s) { return s[subjKey] || 0; }).filter(function(v) { return v > 0; });
+        if (!scores.length) { chart.clear(); document.getElementById('subj-dist-stats').innerHTML = '<p style="color:var(--text-tertiary);">暂无有效成绩</p>'; return; }
+        // 20分一段：0-20,20-40,40-60,60-80,80-100,100-120,120-140,140+
+        var intervals = [0, 20, 40, 60, 80, 100, 120, 140, Infinity];
+        var labels = ['0-20', '20-40', '40-60', '60-80', '80-100', '100-120', '120-140', '140+'];
+        var counts = labels.map(function() { return 0; });
+        scores.forEach(function(v) {
+            for (var i = 0; i < intervals.length - 1; i++) {
+                if (v >= intervals[i] && v < intervals[i + 1]) { counts[i]++; return; }
+            }
+        });
+        var total = scores.length;
+        var avg = (scores.reduce(function(a,b){return a+b;},0) / total).toFixed(2);
+        var max = Math.max.apply(null, scores);
+        var min = Math.min.apply(null, scores);
+        var above120 = scores.filter(function(v) { return v >= 120; }).length;
+        var above100 = scores.filter(function(v) { return v >= 100; }).length;
+
+        chart.setOption({
+            title: { text: subjName + ' 成绩分布（共' + total + '人）', left: 'center', top: 0, textStyle: { fontSize: 15, fontWeight: 700 } },
+            tooltip: { trigger: 'axis', formatter: function(p) { return p[0].name + '<br/>人数：' + p[0].value + '人<br/>占比：' + (p[0].value / total * 100).toFixed(1) + '%'; } },
+            grid: { left: '3%', right: '8%', bottom: '3%', top: '15%', containLabel: true },
+            xAxis: { type: 'category', data: labels },
+            yAxis: { type: 'value', name: '人数' },
+            series: [{
+                type: 'bar', data: counts.map(function(v, i) {
+                    var color = i >= 4 ? '#10b981' : i >= 3 ? '#6366f1' : i >= 2 ? '#f59e0b' : '#ef4444';
+                    return { value: v, itemStyle: { color: color } };
+                }),
+                barWidth: '70%',
+                label: { show: true, position: 'top', formatter: function(p) { return p.value > 0 ? p.value + '人' : ''; }, fontSize: 13 }
+            }]
+        }, { notMerge: true });
+
+        document.getElementById('subj-dist-stats').innerHTML =
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;">' +
+            '<div class="kpi-card" style="padding:14px;"><div class="kpi-label">平均分</div><div class="kpi-value" style="font-size:24px;">' + avg + '</div></div>' +
+            '<div class="kpi-card" style="padding:14px;"><div class="kpi-label">最高分</div><div class="kpi-value" style="font-size:24px;">' + max + '</div></div>' +
+            '<div class="kpi-card" style="padding:14px;"><div class="kpi-label">最低分</div><div class="kpi-value" style="font-size:24px;">' + min + '</div></div>' +
+            '<div class="kpi-card" style="padding:14px;"><div class="kpi-label">≥100分</div><div class="kpi-value" style="font-size:24px;">' + above100 + '人 (' + (above100/total*100).toFixed(1) + '%)</div></div>' +
+            '<div class="kpi-card" style="padding:14px;"><div class="kpi-label">≥120分</div><div class="kpi-value" style="font-size:24px;">' + above120 + '人 (' + (above120/total*100).toFixed(1) + '%)</div></div>' +
+            '</div>';
+    }
+
+    // ============================================================
+    // 📈 班级分析
+    // ============================================================
+    function renderClass() {
+        var cd = getClassData();
+        if (!cd.length) return;
+        var sortedCO = cd.slice().sort(function(a, b) { return a.class - b.class; });
+        var classes = sortedCO.map(function(c) { return c.class + '班'; });
+
+        // 热力图
+        var c1 = CHARTS['chart-heatmap'];
+        if (c1) {
+            var hd = [];
+            sortedCO.forEach(function(c, i) { SUBJ_KEYS.forEach(function(k, j) { hd.push([j, i, (c[k] || 0).toFixed(2)]); }); });
+            c1.setOption({
+                tooltip: { position: 'top', formatter: function(p) { return classes[p.value[1]] + ' · ' + SUBJECTS[p.value[0]] + '<br/>均分：' + p.value[2]; } },
+                grid: { height: '70%', top: '10%' },
+                xAxis: { type: 'category', data: SUBJECTS, splitArea: { show: true } },
+                yAxis: { type: 'category', data: classes, splitArea: { show: true } },
+                visualMap: { min: 0, max: 120, calculable: true, orient: 'horizontal', left: 'center', bottom: '0%', inRange: { color: ['#f0f9ff', '#0ea5e9', '#0369a1'] } },
+                series: [{ type: 'heatmap', data: hd, label: { show: true, fontSize: 12 } }]
+            }, { notMerge: true });
+        }
+
+        // 选科分组
+        var c2 = CHARTS['chart-type-group'];
+        if (c2) {
+            var types = sortedCO.map(function(c) { return c.type; }).filter(function(v, i, a) { return a.indexOf(v) === i; });
+            var tcolors = { '历政地': '#10b981', '物化地': '#6366f1', '物化生': '#f59e0b', '物化政': '#ec4899' };
+            c2.setOption({
+                tooltip: { trigger: 'axis', valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+                legend: { data: types, textStyle: { fontSize: 13 } },
+                xAxis: { type: 'category', data: classes }, yAxis: { type: 'value', name: '班均分' },
+                series: types.map(function(t) {
+                    return { name: t, type: 'bar', data: sortedCO.map(function(c) { return c.type === t ? c.total_avg : 0; }), itemStyle: { color: tcolors[t] || '#6366f1' } };
+                })
+            }, { notMerge: true });
+        }
+
+        renderBoxplot();
+
+        // 均衡度
+        var c3 = CHARTS['chart-balance'];
+        if (c3) {
+            var bd = sortedCO.map(function(c) {
+                var sc = SUBJ_KEYS.map(function(k) { return c[k]; }).filter(function(v) { return v > 0; });
+                if (sc.length < 2) return 0;
+                var m = sc.reduce(function(a, b) { return a + b; }, 0) / sc.length;
+                return Math.sqrt(sc.reduce(function(a, b) { return a + Math.pow(b - m, 2); }, 0) / sc.length);
+            });
+            c3.setOption({
+                tooltip: { trigger: 'axis', valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+                xAxis: { type: 'category', data: classes }, yAxis: { type: 'value', name: '标准差' },
+                series: [{ type: 'bar', data: bd.map(function(v) { return parseFloat(v.toFixed(2)); }), barWidth: '60%',
+                    itemStyle: { color: '#8b5cf6' }, label: { show: true, position: 'top', formatter: function(p) { return p.value.toFixed(2); } } }]
+            }, { notMerge: true });
+        }
+    }
+
+    function percentile(arr, p) {
+        if (!arr.length) return 0;
+        if (arr.length === 1) return arr[0];
+        var i = (p / 100) * (arr.length - 1), lo = Math.floor(i), hi = Math.ceil(i);
+        return lo === hi ? arr[lo] : arr[lo] * (hi - i) + arr[hi] * (i - lo);
+    }
+
+    function renderBoxplot() {
+        var chart = CHARTS['chart-boxplot'];
+        if (!chart) return;
+        var subjKey = document.getElementById('boxplot-subject') ? document.getElementById('boxplot-subject').value : 'chinese';
+        var subjName = SUBJECTS[SUBJ_KEYS.indexOf(subjKey)];
+        var classSet = DATA.students.map(function(s) { return s.class; }).filter(function(v, i, a) { return a.indexOf(v) === i; }).sort(function(a, b) { return a - b; });
+        var boxData = [], xLabels = [], statsRows = [];
+        classSet.forEach(function(cls) {
+            var scores = DATA.students.filter(function(s) { return s.class === cls; }).map(function(s) { return s[subjKey] || 0; }).filter(function(v) { return v > 0; }).sort(function(a, b) { return a - b; });
+            if (!scores.length) return;
+            var n = scores.length, min = scores[0], max = scores[n - 1];
+            var q1 = percentile(scores, 25), median = percentile(scores, 50), q3 = percentile(scores, 75);
+            var mean = scores.reduce(function(a, b) { return a + b; }, 0) / n;
+            xLabels.push(cls + '班');
+            boxData.push([min, q1, median, q3, max]);
+            statsRows.push({ class: cls, count: n, min: min, q1: q1, median: median, q3: q3, max: max, mean: mean });
+        });
+        chart.setOption({
+            title: { text: subjName + ' - 班级成绩分布', left: 'center', top: 0, textStyle: { fontSize: 15, fontWeight: 700 } },
+            tooltip: { trigger: 'item', formatter: function(p) {
+                var row = statsRows[p.dataIndex]; if (!row) return '';
+                return p.name + '<br/>最大值：' + row.max.toFixed(2) + '<br/>上四分位数(Q3)：' + row.q3.toFixed(2) +
+                    '<br/>中位数：' + row.median.toFixed(2) + '<br/>下四分位数(Q1)：' + row.q1.toFixed(2) +
+                    '<br/>最小值：' + row.min.toFixed(2) + '<br/>平均值：' + row.mean.toFixed(2);
+            }},
+            grid: { left: '8%', right: '5%', bottom: '12%', top: '18%', containLabel: true },
+            xAxis: { type: 'category', data: xLabels }, yAxis: { type: 'value', name: '分数' },
+            series: [{ type: 'boxplot', data: boxData, itemStyle: { color: '#6366f1' }, boxWidth: ['40%', '60%'] }]
+        }, { notMerge: true });
+        document.getElementById('boxplot-stats').innerHTML = statsRows.length
+            ? '<p style="font-weight:700;margin-bottom:16px;font-size:16px;color:var(--text-primary);">📋 ' + esc(subjName) + ' 各班统计明细</p>' +
+              '<div class="table-container"><table><thead><tr><th>班级</th><th>有效人数</th><th>最低分</th><th>Q1</th><th>中位数</th><th>Q3</th><th>最高分</th><th>平均值</th></tr></thead><tbody>' +
+              statsRows.map(function(r) { return '<tr><td><strong>' + r.class + '班</strong></td><td>' + r.count + '</td><td>' + r.min.toFixed(2) + '</td><td>' + r.q1.toFixed(2) + '</td><td>' + r.median.toFixed(2) + '</td><td>' + r.q3.toFixed(2) + '</td><td><strong>' + r.max.toFixed(2) + '</strong></td><td>' + r.mean.toFixed(2) + '</td></tr>'; }).join('') +
+              '</tbody></table></div>'
+            : '<p style="color:var(--text-tertiary);">暂无数据</p>';
+    }
+
+    // ============================================================
+    // 👨‍🏫 教师绩效
+    // ============================================================
+    function renderTeacher() {
+        if (!DATA.teachers.length) return;
+        var sorted = DATA.teachers.slice().sort(function(a, b) { return b.score - a.score; });
+        var top = sorted.slice(0, 15), btm = sorted.slice(-15).reverse();
+
+        function makeTeacherChart(chartId, dataArr) {
+            var c = CHARTS[chartId];
+            if (!c) return;
+            c.setOption({
+                tooltip: { trigger: 'axis', valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+                grid: { left: '3%', right: '8%', bottom: '3%', containLabel: true },
+                xAxis: { type: 'value', name: '赋分' },
+                yAxis: { type: 'category', data: dataArr.map(function(t) { return t.name + '(' + t.subject + ')'; }).reverse() },
+                series: [{
+                    type: 'bar', data: dataArr.map(function(t) {
+                        return { value: t.score, itemStyle: { color: t.score >= 60 ? '#10b981' : t.score >= 50 ? '#f59e0b' : '#ef4444' } };
+                    }).reverse(), barWidth: '70%',
+                    label: { show: true, position: 'right', formatter: function(p) { return p.value.toFixed(2); } }
+                }]
+            }, { notMerge: true });
+        }
+        makeTeacherChart('chart-teacher-top', top);
+        makeTeacherChart('chart-teacher-btm', btm);
+
+        renderTeacherTable();
+    }
+
+    function renderTeacherTable() {
+        var sel = document.getElementById('teacher-subj-filter');
+        var subj = sel ? sel.value : '';
+        var list = DATA.teachers.slice();
+        if (subj) list = list.filter(function(t) { return t.subject === subj; });
+        list.sort(function(a, b) { return b.score - a.score; });
+        document.getElementById('tbody-teacher').innerHTML = list.map(function(t) {
+            var dc = t.diff > 0 ? '#059669' : t.diff < 0 ? '#dc2626' : '#6b7280';
+            var di = t.diff > 0 ? '↑' : t.diff < 0 ? '↓' : '-';
+            var rt = t.score >= 60 ? '优秀' : t.score >= 50 ? '良好' : t.score >= 40 ? '合格' : '需关注';
+            var rb = t.score >= 60 ? 'bg' : t.score >= 50 ? 'bb' : t.score >= 40 ? 'bo' : 'br';
+            return '<tr><td>' + esc(t.subject) + '</td><td><strong>' + esc(t.name) + '</strong></td><td>' + esc(t.classes) +
+                '</td><td>' + t.in_avg.toFixed(2) + '</td><td>' + t.avg.toFixed(2) + '</td><td style="color:' + dc + '">' + di + ' ' + Math.abs(t.diff).toFixed(2) +
+                '</td><td><strong>' + t.score.toFixed(2) + '</strong></td><td><span class="badge ' + rb + '">' + rt + '</span></td></tr>';
+        }).join('');
+    }
+
+    // ============================================================
+    // 🎓 学生分析
+    // ============================================================
+    function renderStudent() {
+        if (!DATA.students.length) return;
+        var tc = { '历政地': '#10b981', '物化地': '#6366f1', '物化生': '#f59e0b', '物化政': '#ec4899' };
+        var c1 = CHARTS['chart-scatter'];
+        if (c1) {
+            c1.setOption({
+                tooltip: { formatter: function(p) { return '排名:第' + p.value[0] + '名<br/>姓名:' + p.value[2] + '<br/>班级:' + p.value[3] + '班<br/>组合:' + p.value[4] + '<br/>总分:' + p.value[1].toFixed(2); } },
+                xAxis: { type: 'value', name: '年级排名', inverse: true }, yAxis: { type: 'value', name: '总分' },
+                series: [{ type: 'scatter', data: DATA.students.map(function(s) {
+                    return { value: [s.rank, s.total, s.name, s.class, s.type], itemStyle: { color: tc[s.type] || '#6366f1' } };
+                }), symbolSize: 10 }]
+            }, { notMerge: true });
+        }
+
+        var top20 = DATA.students.slice(0, 20);
+        document.getElementById('top-list').innerHTML = top20.map(function(s, i) {
+            return '<div class="list-item" role="listitem"><div class="list-rank ' + (i === 0 ? 'rank1' : i === 1 ? 'rank2' : i === 2 ? 'rank3' : '') + '">' + (i+1) + '</div>' +
+                '<div class="list-content"><div class="list-title">' + esc(s.name) + ' <span style="font-size:13px;color:var(--text-tertiary);font-weight:500;">' + s.class + '班 · ' + esc(s.type) + '</span></div>' +
+                '<div class="list-meta">总分:' + s.total.toFixed(2) + ' · 班排第' + s.class_rank + '名</div></div></div>';
+        }).join('');
+
+        document.getElementById('f-class').innerHTML = '<option value="">全部班级</option>' +
+            DATA.students.map(function(s) { return s.class; }).filter(function(v, i, a) { return a.indexOf(v) === i; }).sort(function(a,b){return a-b;}).map(function(c) { return '<option value="' + c + '">' + c + '班</option>'; }).join('');
+        document.getElementById('f-type').innerHTML = '<option value="">全部组合</option>' +
+            DATA.students.map(function(s) { return s.type; }).filter(function(v, i, a) { return a.indexOf(v) === i; }).map(function(t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('');
+
+        // 偏科分析 - 初始化班级下拉
+        var classes = DATA.students.map(function(s) { return s.class; }).filter(function(v, i, a) { return a.indexOf(v) === i; }).sort(function(a,b){return a-b;});
+        document.getElementById('bias-class-select').innerHTML = '<option value="">全部班级</option>' +
+            classes.map(function(c) { return '<option value="' + c + '">' + c + '班</option>'; }).join('');
+        populateBiasStudents();
+        renderBias();
+    }
+
+    function onBiasClassChange() {
+        populateBiasStudents();
+        renderBias();
+    }
+
+    function populateBiasStudents() {
+        var cf = document.getElementById('bias-class-select').value;
+        var list = DATA.students.slice();
+        if (cf) list = list.filter(function(s) { return s.class == cf; });
+        list.sort(function(a, b) { return b.total - a.total; });
+        var sel = document.getElementById('bias-stu-select');
+        sel.innerHTML = '<option value="">-- 请选择学生 --</option>' +
+            list.map(function(s) { return '<option value="' + s.id + '">' + esc(s.name) + ' (' + s.class + '班 ' + s.total.toFixed(0) + '分)</option>'; }).join('');
+        // 默认选中第一名
+        if (list.length) sel.value = list[0].id;
+    }
+
+    function renderBias() {
+        var chart = CHARTS['chart-bias'];
+        if (!chart) return;
+        var stuId = document.getElementById('bias-stu-select').value;
+        var student = stuId ? DATA.students.find(function(s) { return s.id === stuId; }) : null;
+        if (!student) {
+            // 无学生选择时显示年级均分雷达图
+            var avgScores = SUBJ_KEYS.map(function(key) {
+                var vals = DATA.students.map(function(s) { return s[key]; }).filter(function(v) { return v > 0; });
+                return vals.length ? (vals.reduce(function(a,b){return a+b;},0) / vals.length) : 0;
+            });
+            chart.setOption({
+                title: { text: '年级均分雷达图', left: 'center', top: 0, textStyle: { fontSize: 15, fontWeight: 700 } },
+                tooltip: {},
+                radar: { indicator: SUBJECTS.map(function(s, i) { return { name: s, max: Math.ceil(Math.max(avgScores[i] * 1.3, 100)) }; }), shape: 'polygon' },
+                series: [{ type: 'radar', data: [{ value: avgScores.map(function(v) { return parseFloat(v.toFixed(2)); }), name: '年级均分', areaStyle: { opacity: 0.25 }, lineStyle: { color: '#6366f1', width: 2 }, itemStyle: { color: '#6366f1' } }] }]
+            }, { notMerge: true });
+            return;
+        }
+        // 获取学生所在班级均分
+        var cavg = {};
+        DATA.classOverview.forEach(function(x) { cavg[x.class] = x; });
+        var ca = cavg[student.class];
+        var stuScores = SUBJ_KEYS.map(function(k) { return student[k] || 0; });
+        var classScores = ca ? SUBJ_KEYS.map(function(k) { return ca[k] || 0; }) : SUBJ_KEYS.map(function() { return 0; });
+        // 动态 max
+        var maxVal = 0;
+        stuScores.forEach(function(v, i) { maxVal = Math.max(maxVal, v, classScores[i]); });
+        maxVal = Math.ceil(maxVal * 1.2 / 20) * 20;
+        if (maxVal < 100) maxVal = 100;
+
+        chart.setOption({
+            title: { text: student.name + '（' + student.class + '班）偏科分析', left: 'center', top: 0, textStyle: { fontSize: 15, fontWeight: 700 } },
+            tooltip: { valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+            legend: { data: [student.name, student.class + '班均分'], bottom: 0, textStyle: { fontSize: 13 } },
+            radar: { indicator: SUBJECTS.map(function(s) { return { name: s, max: maxVal }; }), shape: 'polygon', radius: '65%' },
+            series: [{
+                type: 'radar',
+                data: [
+                    { value: stuScores, name: student.name, areaStyle: { opacity: 0.2 }, lineStyle: { color: '#6366f1', width: 2 }, itemStyle: { color: '#6366f1' } },
+                    { value: classScores, name: student.class + '班均分', areaStyle: { opacity: 0.1 }, lineStyle: { color: '#f59e0b', width: 2, type: 'dashed' }, itemStyle: { color: '#f59e0b' } }
+                ]
+            }]
+        }, { notMerge: true });
+    }
+
+    function filterStu() {
+        var cf = document.getElementById('f-class').value, tf = document.getElementById('f-type').value;
+        var filtered = DATA.students.slice();
+        if (cf) filtered = filtered.filter(function(s) { return s.class == cf; });
+        if (tf) filtered = filtered.filter(function(s) { return s.type === tf; });
+        var tc = { '历政地': '#10b981', '物化地': '#6366f1', '物化生': '#f59e0b', '物化政': '#ec4899' };
+        if (CHARTS['chart-scatter'] && !CHARTS['chart-scatter'].isDisposed()) {
+            CHARTS['chart-scatter'].setOption({ series: [{ data: filtered.map(function(s) {
+                return { value: [s.rank, s.total, s.name, s.class, s.type], itemStyle: { color: tc[s.type] || '#6366f1' } };
+            }) }] });
+        }
+        filtered.sort(function(a, b) { return b.total - a.total; });
+        document.getElementById('top-list').innerHTML = filtered.slice(0, 20).map(function(s, i) {
+            return '<div class="list-item" role="listitem"><div class="list-rank ' + (i === 0 ? 'rank1' : i === 1 ? 'rank2' : i === 2 ? 'rank3' : '') + '">' + (i+1) + '</div>' +
+                '<div class="list-content"><div class="list-title">' + esc(s.name) + ' <span style="font-size:13px;color:var(--text-tertiary);font-weight:500;">' + s.class + '班 · ' + esc(s.type) + '</span></div>' +
+                '<div class="list-meta">总分:' + s.total.toFixed(2) + ' · 班排第' + s.class_rank + '名</div></div></div>';
+        }).join('');
+        // 同步更新偏科分析下拉（当筛选改变时刷新学生列表）
+        var biasClsSel = document.getElementById('bias-class-select');
+        var biasCls = biasClsSel ? biasClsSel.value : '';
+        // 如果当前选择了班级筛选，则保持；否则重置
+        if (!biasCls) {
+            var fCls = document.getElementById('f-class').value;
+            if (fCls) {
+                if (biasClsSel) biasClsSel.value = fCls;
+            }
+            populateBiasStudents();
+            renderBias();
+        }
+    }
+
+    // ============================================================
+    // 📥 数据导出
+    // ============================================================
+    function initExport() {
+        var types = DATA.students.map(function(s) { return s.type; }).filter(function(v, i, a) { return a.indexOf(v) === i; });
+        document.getElementById('chk-combos').innerHTML = types.map(function(t, i) {
+            return '<label class="filter-chip"><input type="checkbox" class="c-combo" value="' + esc(t) + '"' + (i === 0 ? ' checked' : '') + '>' + esc(t) + '</label>';
+        }).join('');
+        var classes = DATA.students.map(function(s) { return s.class; }).filter(function(v, i, a) { return a.indexOf(v) === i; }).sort(function(a,b){return a-b;});
+        document.getElementById('chk-classes').innerHTML = classes.map(function(c) {
+            return '<label class="filter-chip"><input type="checkbox" class="c-cls" value="' + c + '" checked>' + c + '班</label>';
+        }).join('');
+        document.getElementById('chk-progress-classes').innerHTML = classes.map(function(c) {
+            return '<label class="filter-chip"><input type="checkbox" class="c-progress-cls" value="' + c + '" checked>' + c + '班</label>';
+        }).join('');
+        refreshProgressExamSelects();
+    }
+
+    var allClsChecked = true;
+    function toggleAllCls() { allClsChecked = !allClsChecked; document.querySelectorAll('.c-cls').forEach(function(cb) { cb.checked = allClsChecked; }); }
+    var progressClsChecked = true;
+    function toggleProgressCls() { progressClsChecked = !progressClsChecked; document.querySelectorAll('.c-progress-cls').forEach(function(cb) { cb.checked = progressClsChecked; }); }
+
+    function exportCombo() {
+        var combos = Array.from(document.querySelectorAll('.c-combo:checked')).map(function(c) { return c.value; });
+        var n = parseInt(document.getElementById('n-combo').value) || 50;
+        if (!combos.length) { showToast('请选择组合', 'warning'); return; }
+        if (n < 1 || n > 500) { showToast('前N名范围应为 1-500', 'warning'); return; }
+        var out = [];
+        combos.forEach(function(c) {
+            var arr = DATA.students.filter(function(s) { return s.type === c; }).sort(function(a,b){return b.total - a.total;}).slice(0, n);
+            arr.forEach(function(s, i) { out.push({
+                组合: c, 组合排名: i+1, 年级排名: s.rank, 考号: s.id, 姓名: s.name, 班级: s.class + '班',
+                语文: s.chinese, 数学: s.math, 英语: s.english, 物理: s.physics, 化学: s.chemistry,
+                生物: s.biology, 政治: s.politics, 历史: s.history, 地理: s.geography, 总分: s.total
+            }); });
+        });
+        if (!out.length) { showToast('无匹配数据', 'warning'); return; }
+        showPreview('preview-combo', out.slice(0, 10));
+        downloadExcel(out, DATA.name + '_组合前' + n + '名');
+    }
+
+    function exportClass() {
+        var classes = Array.from(document.querySelectorAll('.c-cls:checked')).map(function(c) { return parseInt(c.value); });
+        var n = parseInt(document.getElementById('n-class').value) || 5;
+        if (!classes.length) { showToast('请选择班级', 'warning'); return; }
+        if (n < 1 || n > 50) { showToast('前N名范围应为 1-50', 'warning'); return; }
+        var out = [];
+        classes.forEach(function(cls) {
+            var arr = DATA.students.filter(function(s) { return s.class === cls; }).sort(function(a,b){return b.total - a.total;}).slice(0, n);
+            arr.forEach(function(s, i) { out.push({
+                班级: s.class + '班', 班排名: i+1, 年级排名: s.rank, 考号: s.id, 姓名: s.name, 选科: s.type,
+                语文: s.chinese, 数学: s.math, 英语: s.english, 物理: s.physics, 化学: s.chemistry,
+                生物: s.biology, 政治: s.politics, 历史: s.history, 地理: s.geography, 总分: s.total
+            }); });
+        });
+        if (!out.length) { showToast('无匹配数据', 'warning'); return; }
+        showPreview('preview-class', out.slice(0, 10));
+        downloadExcel(out, DATA.name + '_各班前' + n + '名');
+    }
+
+    function refreshProgressExamSelects() {
+        var baseSel = document.getElementById('progress-base-exam'), targetSel = document.getElementById('progress-target-exam');
+        if (EXAMS.length < 2) { baseSel.innerHTML = '<option value="">至少需要2场考试</option>'; targetSel.innerHTML = '<option value="">至少需要2场考试</option>'; return; }
+        var opts = EXAMS.map(function(e) { return '<option value="' + e.id + '">' + esc(e.name) + '</option>'; }).join('');
+        baseSel.innerHTML = '<option value="">请选择基准考试</option>' + opts;
+        targetSel.innerHTML = '<option value="">请选择对比考试</option>' + opts;
+        if (EXAMS.length >= 2) { baseSel.value = EXAMS[0].id; targetSel.value = EXAMS[1].id; }
+    }
+
+    function exportProgress() {
+        var baseId = document.getElementById('progress-base-exam').value;
+        var targetId = document.getElementById('progress-target-exam').value;
+        if (!baseId || !targetId || baseId === targetId) { showToast('请选择两场不同的考试', 'warning'); return; }
+        var baseExam = EXAMS.find(function(e) { return e.id == baseId; });
+        var targetExam = EXAMS.find(function(e) { return e.id == targetId; });
+        if (!baseExam || !targetExam) { showToast('考试数据不存在', 'error'); return; }
+        var selectedClasses = Array.from(document.querySelectorAll('.c-progress-cls:checked')).map(function(cb) { return parseInt(cb.value); });
+        var n = parseInt(document.getElementById('n-progress').value) || 5;
+        if (selectedClasses.length === 0) { showToast('请至少选择一个班级', 'warning'); return; }
+        var baseMap = new Map();
+        baseExam.data.students.forEach(function(s) { baseMap.set(s.class + '-' + s.name, s); });
+        var matched = [];
+        targetExam.data.students.forEach(function(s) {
+            var key = s.class + '-' + s.name;
+            if (baseMap.has(key)) {
+                var baseS = baseMap.get(key);
+                var classRankDiff = baseS.class_rank - s.class_rank;
+                matched.push({
+                    name: s.name, class: s.class, type: s.type, baseTotal: baseS.total, targetTotal: s.total,
+                    baseRank: baseS.rank, targetRank: s.rank, baseClassRank: baseS.class_rank, targetClassRank: s.class_rank,
+                    classRankDiff: classRankDiff, totalDiff: s.total - baseS.total, rankDiff: baseS.rank - s.rank,
+                    baseStudent: baseS, targetStudent: s
+                });
+            }
+        });
+        var improved = matched.filter(function(s) { return s.classRankDiff > 0; });
+        var out = [];
+        selectedClasses.forEach(function(cls) {
+            var classImproved = improved.filter(function(s) { return s.class === cls; });
+            classImproved.sort(function(a, b) { return b.classRankDiff - a.classRankDiff; });
+            var topN = classImproved.slice(0, n);
+            topN.forEach(function(s, idx) {
+                var row = {
+                    班级: s.class + '班', 班内进步排名: idx + 1, 姓名: s.name, 选科: s.type,
+                    基准年级排名: s.baseRank, 对比年级排名: s.targetRank, 年级进步名次: s.rankDiff,
+                    基准班排名: s.baseClassRank, 对比班排名: s.targetClassRank, 班级进步名次: s.classRankDiff,
+                    总分变化: s.totalDiff, 基准总分: s.baseTotal, 对比总分: s.targetTotal
+                };
+                SUBJ_KEYS.forEach(function(key, i) { row['基准_' + SUBJECTS[i]] = s.baseStudent[key] || 0; row['对比_' + SUBJECTS[i]] = s.targetStudent[key] || 0; });
+                out.push(row);
+            });
+        });
+        if (out.length === 0) { showToast('没有找到班内排名进步的学生', 'warning'); return; }
+        showPreview('preview-progress', out.slice(0, 10));
+        downloadExcel(out, '班内进步前' + n + '名_' + baseExam.name + 'vs' + targetExam.name);
+    }
+
+    function showPreview(id, data) {
+        var el = document.getElementById(id);
+        if (!data.length) { el.innerHTML = '<p style="color:var(--text-tertiary);">无数据</p>'; return; }
+        var h = Object.keys(data[0]);
+        el.innerHTML = '<p style="color:var(--text-tertiary);margin-bottom:10px;font-size:13px;font-weight:500;">预览（前10条）：</p>' +
+            '<div class="table-container"><table class="preview-table"><thead><tr>' + h.map(function(x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            data.slice(0, 10).map(function(r) { return '<tr>' + h.map(function(x) { return '<td>' + esc(r[x] != null ? r[x] : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
+            '</tbody></table></div>';
+    }
+
+    function downloadExcel(data, name) {
+        try {
+            var ws = XLSX.utils.json_to_sheet(data);
+            var wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+            XLSX.writeFile(wb, name + '.xlsx');
+            showToast('导出成功：' + name, 'success');
+        } catch(e) { showToast('导出失败：' + e.message, 'error'); }
+    }
+
+    // ============================================================
+    // 📊 考试对比
+    // ============================================================
+    function refreshContrastSelect() {
+        var bs = document.getElementById('contrast-base'), ts = document.getElementById('contrast-target');
+        if (EXAMS.length < 2) { bs.innerHTML = '<option value="">至少需要2场考试</option>'; ts.innerHTML = '<option value="">至少需要2场考试</option>'; return; }
+        var opts = EXAMS.map(function(e) { return '<option value="' + e.id + '">' + esc(e.name) + '</option>'; }).join('');
+        bs.innerHTML = '<option value="">请选择基准考试</option>' + opts;
+        ts.innerHTML = '<option value="">请选择对比考试</option>' + opts;
+        if (EXAMS.length >= 2) { bs.value = EXAMS[0].id; ts.value = EXAMS[1].id; }
+    }
+
+    function onContrastExamChange() {
+        document.getElementById('contrast-empty').classList.remove('hidden');
+        document.getElementById('contrast-content').classList.add('hidden');
+    }
+
+    function switchContrastTab(tab, btn) {
+        document.querySelectorAll('#contrast-content .tab-btn').forEach(function(b) { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        document.getElementById('contrast-class-tab').classList.toggle('hidden', tab !== 'class');
+        document.getElementById('contrast-student-tab').classList.toggle('hidden', tab !== 'student');
+        requestAnimationFrame(function() {
+            var ids = tab === 'class' ? CONTRAST_CLASS_IDS : CONTRAST_STU_IDS;
+            safeResize(CONTRAST_CHARTS, ids);
+        });
+    }
+
+    function initContrastChart() {
+        var bid = document.getElementById('contrast-base').value, tid = document.getElementById('contrast-target').value;
+        if (!bid || !tid || bid === tid) { showToast('请选择两场不同的考试', 'warning'); return; }
+        var be = EXAMS.find(function(e) { return e.id == bid; }), te = EXAMS.find(function(e) { return e.id == tid; });
+        if (!be || !te) { showToast('考试数据不存在', 'error'); return; }
+        document.getElementById('contrast-empty').classList.add('hidden');
+        document.getElementById('contrast-content').classList.remove('hidden');
+
+        // 确保对比图表
+        ensureCharts(CONTRAST_CLASS_IDS.concat(CONTRAST_STU_IDS), CONTRAST_CHARTS);
+
+        var bd = be.data, td = te.data;
+        document.getElementById('contrast-avg-diff').textContent = ((parseFloat(td.stats.avgScore) || 0) - (parseFloat(bd.stats.avgScore) || 0)).toFixed(2);
+
+        var bm = new Map();
+        bd.students.forEach(function(s) { var k = s.class + '-' + s.name; if (!bm.has(k)) bm.set(k, s); });
+        var matched = [];
+        td.students.forEach(function(s) {
+            var k = s.class + '-' + s.name;
+            if (bm.has(k)) {
+                var bs = bm.get(k);
+                matched.push({ id: s.id, name: s.name, class: s.class, baseTotal: bs.total, targetTotal: s.total,
+                    baseRank: bs.rank, targetRank: s.rank, totalDiff: s.total - bs.total, rankDiff: bs.rank - s.rank,
+                    baseStudent: bs, targetStudent: s });
+            }
+        });
+        document.getElementById('contrast-stu-match').textContent = matched.length;
+        document.getElementById('contrast-stu-up').textContent = matched.filter(function(s) { return s.rankDiff > 0; }).length;
+        document.getElementById('contrast-stu-down').textContent = matched.filter(function(s) { return s.rankDiff < 0; }).length;
+        renderClassContrast(bd, td);
+        renderSubjDiffContrast(bd, td);
+        renderStudentContrast(matched);
+
+        requestAnimationFrame(function() {
+            safeResize(CONTRAST_CHARTS, CONTRAST_CLASS_IDS.concat(CONTRAST_STU_IDS));
+        });
+    }
+
+    function renderClassContrast(bd, td) {
+        // 🔧 根据全局80%开关选择数据源（含兜底计算）
+        var use80 = USE_80P;
+        var bOverview = bd.classOverview;
+        var tOverview = td.classOverview;
+        if (use80) {
+            if (bd.classOverview80 && bd.classOverview80.length) { bOverview = bd.classOverview80; }
+            else { var comp80 = computeClassOverview80(bd.students); if (comp80.length) { bd.classOverview80 = comp80; bOverview = comp80; } }
+            if (td.classOverview80 && td.classOverview80.length) { tOverview = td.classOverview80; }
+            else { var comp80 = computeClassOverview80(td.students); if (comp80.length) { td.classOverview80 = comp80; tOverview = comp80; } }
+        }
+        var bcm = new Map(); bOverview.forEach(function(c) { bcm.set(c.class, c); });
+        var matched = [];
+        tOverview.forEach(function(c) {
+            if (bcm.has(c.class)) {
+                var bc = bcm.get(c.class);
+                matched.push({ class: c.class, baseAvg: bc.total_avg, targetAvg: c.total_avg, avgDiff: c.total_avg - bc.total_avg,
+                    baseRank: bOverview.slice().sort(function(a,b){return b.total_avg - a.total_avg;}).findIndex(function(x){return x.class === c.class;}) + 1,
+                    targetRank: tOverview.slice().sort(function(a,b){return b.total_avg - a.total_avg;}).findIndex(function(x){return x.class === c.class;}) + 1 });
+            }
+        });
+        matched.sort(function(a,b) { return a.class - b.class; });
+
+        var c1 = CONTRAST_CHARTS['chart-class-diff'];
+        if (c1) c1.setOption({
+            tooltip: { trigger: 'axis', valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            xAxis: { type: 'category', data: matched.map(function(c) { return c.class + '班'; }) },
+            yAxis: { type: 'value', name: '均分变化' },
+            series: [{ type: 'bar', data: matched.map(function(c) { return { value: c.avgDiff, itemStyle: { color: c.avgDiff >= 0 ? '#10b981' : '#ef4444' } }; }),
+                barWidth: '60%', label: { show: true, position: 'top', formatter: function(p) { return p.value.toFixed(2); } } }]
+        }, { notMerge: true });
+
+        var c2 = CONTRAST_CHARTS['chart-class-rank-diff'];
+        if (c2) {
+            var mr = Math.max.apply(null, matched.map(function(c) { return Math.max(c.baseRank, c.targetRank); }).concat([1]));
+            c2.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                xAxis: { type: 'category', data: matched.map(function(c) { return c.class + '班'; }) },
+                yAxis: { type: 'value', name: '排名', inverse: true, min: 1, max: mr },
+                legend: { data: ['基准排名', '对比排名'], top: 0, textStyle: { fontSize: 12 } },
+                series: [
+                    { name: '基准排名', type: 'line', symbol: 'circle', symbolSize: 8, data: matched.map(function(c){return c.baseRank;}), lineStyle: { color: '#6366f1' } },
+                    { name: '对比排名', type: 'line', symbol: 'circle', symbolSize: 8, data: matched.map(function(c){return c.targetRank;}), lineStyle: { color: '#f59e0b' } }
+                ]
+            }, { notMerge: true });
+        }
+
+        document.getElementById('tbody-class-contrast').innerHTML = matched.map(function(c) {
+            var ac = c.avgDiff >= 0 ? '#059669' : '#dc2626';
+            var at = (c.avgDiff >= 0 ? '+' : '') + c.avgDiff.toFixed(2);
+            var rd = c.baseRank - c.targetRank;
+            var rc = rd >= 0 ? '#059669' : '#dc2626';
+            var rt = rd > 0 ? '↑' + rd : rd < 0 ? '↓' + Math.abs(rd) : '-';
+            return '<tr><td><strong>' + c.class + '班</strong></td><td>' + c.baseAvg.toFixed(2) + '</td><td>' + c.targetAvg.toFixed(2) +
+                '</td><td style="color:' + ac + '">' + at + '</td><td>第' + c.baseRank + '名</td><td>第' + c.targetRank + '名</td><td style="color:' + rc + '">' + rt + '</td></tr>';
+        }).join('');
+    }
+
+    function renderSubjDiffContrast(bd, td) {
+        var c = CONTRAST_CHARTS['chart-subj-diff-heatmap'];
+        if (!c) return;
+        // 🔧 根据全局80%开关选择数据源（含兜底计算）
+        var use80 = USE_80P;
+        var bOverview = bd.classOverview;
+        var tOverview = td.classOverview;
+        if (use80) {
+            if (bd.classOverview80 && bd.classOverview80.length) { bOverview = bd.classOverview80; }
+            else { var comp80 = computeClassOverview80(bd.students); if (comp80.length) { bd.classOverview80 = comp80; bOverview = comp80; } }
+            if (td.classOverview80 && td.classOverview80.length) { tOverview = td.classOverview80; }
+            else { var comp80 = computeClassOverview80(td.students); if (comp80.length) { td.classOverview80 = comp80; tOverview = comp80; } }
+        }
+        var bcm = new Map(); bOverview.forEach(function(x) { bcm.set(x.class, x); });
+        var classes = tOverview.map(function(x) { return x.class; }).sort(function(a,b){return a-b;});
+        var data = [];
+        classes.forEach(function(cls, i) {
+            var tc = tOverview.find(function(x) { return x.class === cls; }), bc = bcm.get(cls);
+            if (!tc || !bc) return;
+            SUBJ_KEYS.forEach(function(k, j) { data.push([j, i, ((tc[k] || 0) - (bc[k] || 0)).toFixed(2)]); });
+        });
+        c.setOption({
+            tooltip: { position: 'top', formatter: function(p) { return classes[p.value[1]] + '班 · ' + SUBJECTS[p.value[0]] + '<br/>均分变化：' + p.value[2]; } },
+            grid: { left: '5%', right: '5%', bottom: '10%', top: '5%', containLabel: true },
+            xAxis: { type: 'category', data: SUBJECTS }, yAxis: { type: 'category', data: classes.map(function(c){return c+'班';}) },
+            visualMap: { min: -15, max: 15, calculable: true, orient: 'horizontal', left: 'center', bottom: '0%', inRange: { color: ['#ef4444', '#f0f0f0', '#10b981'] } },
+            series: [{ type: 'heatmap', data: data, label: { show: true, fontSize: 12 } }]
+        }, { notMerge: true });
+    }
+
+    function renderStudentContrast(matched) {
+        window.__currentMatchedStu = matched;
+        var classes = matched.map(function(s){return s.class;}).filter(function(v,i,a){return a.indexOf(v)===i;}).sort(function(a,b){return a-b;});
+        var cf = document.getElementById('stu-class-filter');
+        cf.innerHTML = '<option value="">全部班级</option>' + classes.map(function(c) { return '<option value="' + c + '">' + c + '班</option>'; }).join('');
+        cf.value = '';
+        onClassFilterChange();
+
+        var c1 = CONTRAST_CHARTS['chart-stu-diff'];
+        if (c1) {
+            var diffs = matched.map(function(s) { return s.totalDiff; });
+            var labels = ['<-100', '-100~-50', '-50~-20', '-20~-10', '-10~0', '0~10', '10~20', '20~50', '>50'];
+            var counts = labels.map(function() { return 0; });
+            diffs.forEach(function(d) {
+                if (d < -100) counts[0]++;
+                else if (d < -50) counts[1]++;
+                else if (d < -20) counts[2]++;
+                else if (d < -10) counts[3]++;
+                else if (d < 0) counts[4]++;
+                else if (d < 10) counts[5]++;
+                else if (d < 20) counts[6]++;
+                else if (d < 50) counts[7]++;
+                else counts[8]++;
+            });
+            c1.setOption({
+                tooltip: { trigger: 'axis' }, xAxis: { type: 'category', data: labels }, yAxis: { type: 'value', name: '人数' },
+                series: [{ type: 'bar', data: counts.map(function(cnt, i) {
+                    return { value: cnt, itemStyle: { color: i < 4 ? '#ef4444' : i === 4 ? '#94a3b8' : '#10b981' } };
+                }), barWidth: '80%', label: { show: true, position: 'top' } }]
+            }, { notMerge: true });
+        }
+
+        var c2 = CONTRAST_CHARTS['chart-stu-rank-scatter'];
+        if (c2) {
+            var mr = Math.max.apply(null, matched.map(function(s) { return Math.max(s.baseRank, s.targetRank); }).concat([1]));
+            c2.setOption({
+                tooltip: { trigger: 'item', formatter: function(p) {
+                    return '姓名:' + p.data.name + '<br/>班级:' + p.data.class + '班<br/>基准排名:第' + p.data.value[0] + '名<br/>对比排名:第' + p.data.value[1] + '名<br/>排名变化:' + (p.data.rankDiff > 0 ? '+' + p.data.rankDiff : p.data.rankDiff) + '名';
+                }},
+                xAxis: { type: 'value', name: '基准排名', inverse: true, min: 1, max: mr },
+                yAxis: { type: 'value', name: '对比排名', inverse: true, min: 1, max: mr },
+                series: [
+                    { type: 'scatter', symbolSize: 10, data: matched.map(function(s) {
+                        return { value: [s.baseRank, s.targetRank], name: s.name, class: s.class, rankDiff: s.rankDiff,
+                            itemStyle: { color: s.rankDiff > 0 ? '#10b981' : s.rankDiff < 0 ? '#ef4444' : '#94a3b8' } };
+                    }) },
+                    { type: 'line', data: [[1, 1], [mr, mr]], lineStyle: { type: 'dashed', color: '#94a3b8' }, symbol: 'none', tooltip: { show: false } }
+                ]
+            }, { notMerge: true });
+        }
+
+        document.getElementById('stu-top-list').innerHTML = matched.slice().sort(function(a,b){return b.rankDiff - a.rankDiff;}).slice(0, 20).map(function(s, i) {
+            return '<div class="list-item" role="listitem"><div class="list-rank ' + (i === 0 ? 'rank1' : i === 1 ? 'rank2' : i === 2 ? 'rank3' : '') + '">' + (i+1) + '</div>' +
+                '<div class="list-content"><div class="list-title">' + esc(s.name) + ' <span style="font-size:13px;color:var(--text-tertiary);font-weight:500;">' + s.class + '班</span></div>' +
+                '<div class="list-meta" style="color:#059669;font-weight:600;">排名进步' + s.rankDiff + '名 · 总分变化' + (s.totalDiff > 0 ? '+' : '') + s.totalDiff.toFixed(2) + '</div></div></div>';
+        }).join('');
+        document.getElementById('stu-btm-list').innerHTML = matched.slice().sort(function(a,b){return a.rankDiff - b.rankDiff;}).slice(0, 20).map(function(s, i) {
+            return '<div class="list-item" role="listitem"><div class="list-rank" style="color:#ef4444;font-weight:800;">' + (i+1) + '</div>' +
+                '<div class="list-content"><div class="list-title">' + esc(s.name) + ' <span style="font-size:13px;color:var(--text-tertiary);font-weight:500;">' + s.class + '班</span></div>' +
+                '<div class="list-meta" style="color:#ef4444;font-weight:600;">排名退步' + Math.abs(s.rankDiff) + '名 · 总分变化' + s.totalDiff.toFixed(2) + '</div></div></div>';
+        }).join('');
+    }
+
+    function onClassFilterChange() {
+        var v = document.getElementById('stu-class-filter').value;
+        var matched = window.__currentMatchedStu || [];
+        var filtered = v === '' ? matched : matched.filter(function(s) { return s.class == v; });
+        var sel = document.getElementById('stu-select');
+        sel.innerHTML = '<option value="">-- 请选择 --</option>' + filtered.map(function(s) { return '<option value="' + s.class + '-' + s.name + '">' + esc(s.name) + '</option>'; }).join('');
+        if (!filtered.length) sel.innerHTML = '<option value="">-- 无学生 --</option>';
+        renderStuSubjContrast();
+    }
+
+    function renderStuSubjContrast() {
+        var val = document.getElementById('stu-select').value, chart = CONTRAST_CHARTS['chart-stu-subj-radar'];
+        if (!val || !chart) { if (chart) chart.clear(); return; }
+        var stu = (window.__currentMatchedStu || []).find(function(s) { return (s.class + '-' + s.name) === val; });
+        if (!stu) return;
+        chart.setOption({
+            title: { text: stu.name + ' (' + stu.class + '班) 单科对比', left: 'center', textStyle: { fontSize: 15, fontWeight: 700 } },
+            tooltip: { valueFormatter: function(v) { return v != null ? v.toFixed(2) : ''; } },
+            legend: { data: ['基准考试', '对比考试'], bottom: 0, textStyle: { fontSize: 13 } },
+            radar: { indicator: SUBJECTS.map(function(s) { return { name: s, max: 150 }; }), shape: 'polygon' },
+            series: [{ type: 'radar', data: [
+                { value: SUBJ_KEYS.map(function(k) { return stu.baseStudent[k] || 0; }), name: '基准考试', areaStyle: { opacity: 0.1 }, lineStyle: { color: '#6366f1' } },
+                { value: SUBJ_KEYS.map(function(k) { return stu.targetStudent[k] || 0; }), name: '对比考试', areaStyle: { opacity: 0.1 }, lineStyle: { color: '#f59e0b' } }
+            ] }]
+        }, { notMerge: true });
+    }
+
+    function refreshAll() {
+        // 切换80%时重新计算KPI（若已缓存则跳过）
+        if (USE_80P && (!DATA.classOverview80 || !DATA.classOverview80.length)) {
+            DATA.classOverview80 = computeClassOverview80();
+        }
+        updateKPI(); CURRENT_RANK_VIEW = 'total';
+        renderDashboard();
+        setTimeout(renderClass, 100);
+        setTimeout(renderTeacher, 200);
+        setTimeout(renderStudent, 300);
+    }
+
+    // ============================================================
+    // 🏆 奖状打印
+    // ============================================================
+    function generateAwardZip() {
+        if (!DATA.students || DATA.students.length === 0) { showToast('请先上传成绩数据！', 'warning'); return; }
+        var jhScore = parseFloat(document.getElementById('jh_score').value) || 600;
+        var histN = parseInt(document.getElementById('hist_n').value) || 20;
+        var physN = parseInt(document.getElementById('phys_n').value) || 50;
+
+        if (jhScore < 0 || jhScore > 750) { showToast('京华奖分数线应在 0-750 之间', 'warning'); return; }
+        if (histN < 1 || histN > 500) { showToast('历史类前N名范围应为 1-500', 'warning'); return; }
+        if (physN < 1 || physN > 500) { showToast('物理类前N名范围应为 1-500', 'warning'); return; }
+
+        var jinghuaList = DATA.students.filter(function(s) { return s.total >= jhScore; }).sort(function(a,b){return b.total - a.total;});
+        var jinghuaRows = jinghuaList.map(function(s) { return { '姓名': s.name, '班级': s.class + '班' }; });
+
+        var historyStudents = DATA.students.filter(function(s) { return s.type && s.type.indexOf('历') >= 0; }).sort(function(a,b){return b.total - a.total;});
+        var histTop = selectTopWithTie(historyStudents, histN);
+        var historyRows = histTop.map(function(s) { return { '班级 姓名': s.class + '班 ' + s.name }; });
+
+        var physicsStudents = DATA.students.filter(function(s) { return s.type && s.type.indexOf('物') >= 0; }).sort(function(a,b){return b.total - a.total;});
+        var physTop = selectTopWithTie(physicsStudents, physN);
+        var physicsRows = physTop.map(function(s) { return { '班级 姓名': s.class + '班 ' + s.name }; });
+
+        var subjectRows = [];
+        SUBJ_KEYS.forEach(function(key, idx) {
+            var subjectName = SUBJECTS[idx], maxScore = -1;
+            DATA.students.forEach(function(s) { if (s[key] > maxScore) maxScore = s[key]; });
+            if (maxScore <= 0) return;
+            var winners = DATA.students.filter(function(s) { return s[key] === maxScore; });
+            winners.forEach(function(w) { subjectRows.push({ '姓名': w.name, '科目': subjectName }); });
+        });
+
+        var classGroups = new Map();
+        DATA.students.forEach(function(s) {
+            if (!classGroups.has(s.class)) classGroups.set(s.class, []);
+            classGroups.get(s.class).push(s);
+        });
+        var classTopRows = [];
+        Array.from(classGroups.keys()).sort(function(a,b){return a-b;}).forEach(function(cls) {
+            var students = classGroups.get(cls);
+            students.sort(function(a,b){return b.total - a.total;});
+            if (students.length === 0) return;
+            var fifthScore = students.length >= 5 ? students[4].total : students[students.length-1].total;
+            students.filter(function(s){return s.total >= fifthScore;}).forEach(function(s) { classTopRows.push({ '班级 姓名': s.class + ' 班 ' + s.name }); });
+        });
+
+        function addSheetToZip(zip, data, sheetName, columns) {
+            var ws = XLSX.utils.json_to_sheet(data, { header: columns });
+            var wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+            zip.file(sheetName + '.xlsx', XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+        }
+
+        try {
+            var zip = new JSZip();
+            addSheetToZip(zip, jinghuaRows, '京华奖', ['姓名', '班级']);
+            addSheetToZip(zip, historyRows, '历史奖', ['班级 姓名']);
+            addSheetToZip(zip, physicsRows, '物理奖', ['班级 姓名']);
+            addSheetToZip(zip, subjectRows, '单科奖', ['姓名', '科目']);
+            addSheetToZip(zip, classTopRows, '各班前5', ['班级 姓名']);
+
+            zip.generateAsync({ type: 'blob' }).then(function(content) {
+                var a = document.createElement('a');
+                var url = URL.createObjectURL(content);
+                a.href = url;
+                a.download = DATA.name + '_奖状打印包.zip';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                document.getElementById('award-preview').innerHTML = '✅ 已生成压缩包，包含5个奖状表格。<br>京华奖' + jinghuaRows.length + '人，历史奖' + historyRows.length + '人，物理奖' + physicsRows.length + '人，单科奖' + subjectRows.length + '人，各班前5共' + classTopRows.length + '人。';
+                showToast('奖状压缩包导出成功', 'success');
+            }).catch(function(err) { showToast('生成压缩包失败：' + err, 'error'); });
+        } catch(e) { showToast('生成奖状失败：' + e.message, 'error'); }
+    }
+
+    function selectTopWithTie(sortedList, n) {
+        if (sortedList.length === 0) return [];
+        if (n <= 0) return [];
+        if (n >= sortedList.length) return sortedList.slice();
+        var thresholdScore = sortedList[n-1].total;
+        return sortedList.filter(function(s) { return s.total >= thresholdScore; });
+    }
+
+    // ============================================================
+    // 📱 移动端菜单
+    // ============================================================
+    function toggleMobileMenu() {
+        var menu = document.getElementById('mobileNavMenu');
+        var overlay = document.getElementById('mobileNavOverlay');
+        var btn = document.getElementById('mobileMenuBtn');
+        var isOpen = menu.classList.toggle('open');
+        overlay.classList.toggle('open');
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        btn.setAttribute('aria-label', isOpen ? '关闭菜单' : '打开菜单');
+    }
+    </script>
+</body>
+</html>
